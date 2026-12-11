@@ -136,6 +136,8 @@ Nota: Lo subes a GitHub junto con requirements.txt (pero sin la carpeta venv), C
 apt install python3.14-venv
 python3 -m venv venv
 source venv/bin/activate
+pip install fastapi uvicorn requests
+pip freeze > requirements.txt
 ```
 
 ![Consultar Modelo](images/02askIA.png)
