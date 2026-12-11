@@ -16,7 +16,7 @@ check_and_install() {
     fi
 }
 
-# Verificar Python 3 del sistema (el que usaremos para el venv)
+# Verificar Python 3 del sistema
 if [ ! -x /usr/bin/python3 ]; then
     echo "  - /usr/bin/python3 not found. Installing..."
     sudo apt-get update -qq
@@ -25,14 +25,22 @@ else
     echo "  - System python3 found: $(/usr/bin/python3 --version)"
 fi
 
-# Asegurar pip y venv del sistema (pueden faltar aunque python3 exista)
+# Asegurar pip, venv y ensurepip del sistema
 if ! /usr/bin/python3 -m pip --version &> /dev/null; then
     echo "  - python3-pip not found. Installing..."
+    sudo apt-get update -qq
     sudo apt-get install -y python3-pip
 fi
 if ! /usr/bin/python3 -m venv --help &> /dev/null; then
     echo "  - python3-venv not found. Installing..."
+    sudo apt-get update -qq
     sudo apt-get install -y python3-venv
+fi
+# ensurepip es necesario para que venv funcione correctamente
+if ! /usr/bin/python3 -m ensurepip --version &> /dev/null; then
+    echo "  - python3-venv/ensurepip not available. Installing..."
+    sudo apt-get update -qq
+    sudo apt-get install -y python3-venv python3-pip
 fi
 
 # Verificar Git y Curl
@@ -68,14 +76,33 @@ fi
 cd "$HOME/ollama-scout"
 
 echo ">>> [4/5] Installing Python dependencies (using system Python + virtual environment)..."
-# Create venv using the SYSTEM python to avoid PEP 668 and Python 3.14 compatibility issues
+
+# Verificar si el venv existente está roto (falta activate) y recrearlo
+if [ -d "venv" ] && [ ! -f "venv/bin/activate" ]; then
+    echo "  - Existing venv is incomplete. Removing and recreating..."
+    rm -rf venv
+fi
+
 if [ ! -d "venv" ]; then
+    echo "  - Creating virtual environment with /usr/bin/python3..."
     /usr/bin/python3 -m venv venv
 fi
+
+# Verificación explícita de que el venv se creó correctamente
+if [ ! -f "venv/bin/activate" ]; then
+    echo "ERROR: Failed to create virtual environment. venv/bin/activate not found." >&2
+    echo "Try running: sudo apt install --reinstall python3-venv python3-pip" >&2
+    exit 1
+fi
+
+echo "  - Activating virtual environment..."
 source venv/bin/activate
 
-# Upgrade pip inside the venv to avoid old pip issues
+# Upgrade pip inside the venv
+echo "  - Upgrading pip..."
 pip install --upgrade pip
+
+echo "  - Installing requirements..."
 pip install -r requirements.txt
 
 echo ">>> [5/5] Starting ollama-scout interactive mode..."
