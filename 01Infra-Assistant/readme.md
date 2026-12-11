@@ -93,7 +93,17 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 ## 5. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
 
+**Un entorno virtual** es una carpeta aislada que contiene:
+
+**1)** Su propio intérprete de Python.
+
+**2)** Su propio pip (versión 26.3.1, independiente del pip del sistema).
+
+**3** Sus propios paquetes instalados (FastAPI, Uvicorn, Requests y sus 21 dependencias).
+
 **5.1)** Script crea directorio **ai-infra-assistant/**, el  **venv**, actualiza el  **pip**, instala **fastapi.**, **uvicorn** y **requests.**
+
+
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/environment.sh)"
