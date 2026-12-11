@@ -78,7 +78,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 Opcional desinstalar ollama:
 
 ```text
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollamaunistall.sh)"
 ```
 
 ## 4. DESCARGAR MODELO():
