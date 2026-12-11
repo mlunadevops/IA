@@ -121,22 +121,6 @@ source venv/bin/activate
 ```
 
 ```
-venv/
-├── bin/
-│   ├── activate          ← script que activa el entorno
-│   ├── python            ← enlace al Python 3.14 del sistema
-│   ├── pip               ← pip aislado del venv
-│   ├── uvicorn           ← ejecutable de Uvicorn
-│   └── fastapi           ← CLI de FastAPI (si aplica)
-├── lib/
-│   └── python3.14/
-│       └── site-packages/  ← aquí viven FastAPI, Pydantic, etc.
-├── include/
-└── pyvenv.cfg            ← configuración del entorno
-```
-
-
-## 7. ESTRUCTURA INICIAL DEL PROYECTO:
 
 ```bash
 ai-infra-assistant/
@@ -155,7 +139,7 @@ ai-infra-assistant/
 └── README.md
 ```
 
-## 8. DEFINIR MODELO DE DATOS schemas.py:
+## 6. DEFINIR MODELO DE DATOS schemas.py:
 
 Crear un "molde" o "esquema" que define exactamente cómo deben verse los datos que un cliente (por ejemplo, un navegador o una app) envía a tu API. estás definiendo el contrato de entrada de tu API para que FastAPI haga la "magia" de validar, documentar y tipar los datos antes de que lleguen a tu lógica de negocio
 
