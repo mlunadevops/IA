@@ -109,6 +109,13 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **Nota:** El entorno virtual esta guardado en el archivo **requirements.txt**
 
+Como entrar al entorno virtual;
+
+```
+cd ~/ai-infra-assistant
+source venv/bin/activate
+```
+
 ## 7. ESTRUCTURA INICIAL DEL PROYECTO:
 
 ```bash
