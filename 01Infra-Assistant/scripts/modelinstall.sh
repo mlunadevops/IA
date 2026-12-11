@@ -7,7 +7,63 @@ if ! command -v ollama &> /dev/null; then
     exit 1
 fi
 
-# Whitelist of SLMs for 8GB RAM / CPU-only, ordered from lightest to heaviest
+# ---------------------------------------------------------------
+# Detect hardware: CPU model, cores, architecture and RAM
+# ---------------------------------------------------------------
+echo ""
+echo ">>> Detecting hardware..."
+
+CPU_MODEL=$(grep -m1 -oP '(?<=model name\t: ).*' /proc/cpuinfo 2>/dev/null || echo "Unknown")
+CPU_CORES=$(nproc 2>/dev/null || echo "?")
+CPU_ARCH=$(uname -m 2>/dev/null || echo "unknown")
+
+# Total RAM in MB (compatible with older coreutils)
+if command -v free &> /dev/null; then
+    RAM_MB=$(free -m | awk '/^Mem:/{print $2}')
+elif command -v awk &> /dev/null && [ -r /proc/meminfo ]; then
+    RAM_MB=$(awk '/MemTotal/{printf "%d", $2/1024}' /proc/meminfo)
+else
+    RAM_MB=0
+fi
+
+RAM_GB=$(awk -v mb="$RAM_MB" 'BEGIN{printf "%.1f", mb/1024}')
+
+echo ""
+echo "╭─────────────────┬──────────────────────────────────────────╮"
+printf "│ %-15s │ %-40s │\n" "Component" "Details"
+echo "├─────────────────┼──────────────────────────────────────────┤"
+printf "│ %-15s │ %-40s │\n" "CPU" "$CPU_MODEL"
+printf "│ %-15s │ %-40s │\n" "Cores" "$CPU_CORES"
+printf "│ %-15s │ %-40s │\n" "Architecture" "$CPU_ARCH"
+printf "│ %-15s │ %-40s │\n" "RAM" "${RAM_GB} GB (${RAM_MB} MB)"
+echo "╰─────────────────┴──────────────────────────────────────────╯"
+echo ""
+
+# ---------------------------------------------------------------
+# Minimum requirements check
+# ---------------------------------------------------------------
+MIN_RAM_MB=7500   # ~7.5 GB, allow a little margin for "8 GB" systems
+
+if [ "$CPU_ARCH" != "x86_64" ] && [ "$CPU_ARCH" != "amd64" ]; then
+    echo "❌ Unsupported architecture: $CPU_ARCH"
+    echo "   These SLMs require a 64-bit x86_64 CPU."
+    exit 1
+fi
+
+if [ "$RAM_MB" -lt "$MIN_RAM_MB" ]; then
+    echo "❌ Insufficient RAM: detected ${RAM_GB} GB (minimum required: 7.5 GB)."
+    echo "   The smallest models in this list need ~0.7 GB just for weights,"
+    echo "   plus the OS and context, so less than ~7.5 GB is not viable."
+    echo "   Free up memory or use a machine with more RAM."
+    exit 1
+fi
+
+echo "✅ Hardware meets the minimum requirements (x86_64 CPU, ≥ 7.5 GB RAM)."
+echo ""
+
+# ---------------------------------------------------------------
+# Whitelist of SLMs for 8GB RAM / CPU-only, lightest first
+# ---------------------------------------------------------------
 declare -A MODELS=(
     ["1"]="llama3.2:1b|Meta Llama 3.2 1B|~0.7GB|Ultra-light, fastest response, basic capability"
     ["2"]="qwen2.5:1.5b|Qwen2.5 1.5B|~1.0GB|Lightweight, good Chinese support"
@@ -20,8 +76,7 @@ declare -A MODELS=(
     ["9"]="llama3.2:3b|Meta Llama 3.2 3B|~3.5GB|CPU classic, stable and reliable"
 )
 
-echo ""
-echo ">>> Recommended SLMs for your hardware (8GB RAM, i5 CPU), lightest first:"
+echo ">>> Recommended SLMs for your hardware, lightest first:"
 echo ""
 for key in $(echo "${!MODELS[@]}" | tr ' ' '\n' | sort -n); do
     IFS='|' read -r tag name size desc <<< "${MODELS[$key]}"
@@ -49,4 +104,4 @@ ollama pull "$tag"
 
 echo ""
 echo "✅ Done. Run it with: ollama run $tag"
-echo "   (On your i5 CPU with 8GB RAM, expect roughly 3–8 tokens/s depending on model size)"
+echo "   (On your i5 CPU with ${RAM_GB}GB RAM, expect roughly 3–8 tokens/s depending on model size)"
