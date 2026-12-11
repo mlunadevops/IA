@@ -89,13 +89,6 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/modelinstall.sh)"
 ```
 
-```text
-ollama pull qwen2.5:7b
-```
-
-
-
-
 ## 5. CREAR DIRECTORIO DE PROYECTO:
 
 **5.1) Descargar, correr modelo y ver modelos instalados:**
@@ -112,7 +105,6 @@ cd ai-infra-assistant
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/environment.sh)"
 ```
-
 
 ```bash
 pip install fastapi uvicorn requests
