@@ -180,8 +180,6 @@ def ask_ollama(question):
 
 ## 10. Crear main.py:
 
-Este archivo demuestra una Arquitectura Limpia. Fíjate qué corto y legible es. No hay código para conectarse a internet, ni validaciones manuales, ni configuraciones complejas. ¿Por qué? Porque está orquestando piezas separadas:
-
 **schemas.py:** se encarga de decir: "Los datos deben verse así".
 
 **ollama_client.py:** se encarga de decir: "Así es como hablo con la IA".
