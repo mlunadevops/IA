@@ -87,8 +87,6 @@ ollama run qwen2.5:7b
 ```
 
 
-
-
 ## 5. CREAR DIRECTORIO DE PROYECTO:
 
 **5.1) Descargar, correr modelo y ver modelos instalados:**
