@@ -97,21 +97,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/environment.sh)"
 ```
 
-## 6. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
-
-**6.1) Crea entorno vitual y activacion:**
-
-
-
-```bash
-pip install fastapi uvicorn requests
-```
-
-**6.3) Guardar librerias y dependencias en archivo (requirements.txt):**
-
-```bash
-pip freeze > requirements.txt
-```
+**Nota:** El entorno virtual esta guardado en el archivo **requirements.txt**
 
 ## 7. ESTRUCTURA INICIAL DEL PROYECTO:
 
