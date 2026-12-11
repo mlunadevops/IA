@@ -85,15 +85,15 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **4.1) Descargar, correr modelo y ver modelos instalados:**
 
+**Instala el SLM.**
+
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/modelinstall.sh)"
 ```
 
 ## 5. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
 
-**5.1) Descargar, correr modelo y ver modelos instalados:**
-
-Instalar **fastapi.**
+**5.1)** Script crea directorio **ai-infra-assistant/**, el  **venv**, actualiza el  **pip**, instala **fastapi.**, **uvicorn** y **requests.**
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/environment.sh)"
