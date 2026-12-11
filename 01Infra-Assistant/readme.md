@@ -113,13 +113,14 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **Nota:** El entorno virtual esta guardado en el archivo **requirements.txt**, dentro de la carpeta **ai-infra-assistant/.**
 
-Como entrar al entorno virtual;
+Como entrar al entorno virtual **(venv):**
 
 ```
 cd ~/ai-infra-assistant
 source venv/bin/activate
 ```
 
+```
 venv/
 ├── bin/
 │   ├── activate          ← script que activa el entorno
@@ -132,7 +133,7 @@ venv/
 │       └── site-packages/  ← aquí viven FastAPI, Pydantic, etc.
 ├── include/
 └── pyvenv.cfg            ← configuración del entorno
-
+```
 
 
 ## 7. ESTRUCTURA INICIAL DEL PROYECTO:
