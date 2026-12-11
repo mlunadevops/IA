@@ -73,7 +73,7 @@ Ollama
 **1.1) Instalar Ollama:**
 
 ```text
-
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollamainstall.sh)"
 ```
 
 ## 4. DESCARGAR MODELO():
