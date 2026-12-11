@@ -111,7 +111,7 @@ Todo lo creamos con este **script:**
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/environment.sh)"
 ```
 
-**Nota:** El entorno virtual esta guardado en el archivo **requirements.txt**
+**Nota:** El entorno virtual esta guardado en el archivo **requirements.txt**, dentro de la carpeta **ai-infra-assistant/.**
 
 Como entrar al entorno virtual;
 
