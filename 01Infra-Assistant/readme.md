@@ -146,7 +146,6 @@ from pydantic import BaseModel
 
 class QuestionRequest(BaseModel):
     question: str
-****
 ```
 
 ## 9. Crear ollama_client.py:
