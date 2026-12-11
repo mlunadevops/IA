@@ -10,22 +10,12 @@
 | Case | Title | Description |
 | :--- | :--- | :--- |
 | **01** | [Week 1](./resources/masterpr.md/) | Master Prompt |
-| **01** | [Week 1](./resources/phase1pr.md/) | Phase 1 |
-| **02** | [Week 2](./resources/phase2pr.md) | Phase 2 |
-| **03** | [Week 3](./resources/phase3pr.md) | Phase 3 |
-| **04** | [Week 4](./resources/phase4pr.md) | Phase 4 |
-| **05** | [Week 5](./resources/phase5pr.md) | Phase 5 |
-| **06** | [Week 6](./resources/phase6pr.md) | Phase 6 |
-| **07** | [Week 7](./resources/phase7pr.md) | Phase 7 |
-
-
 
 
 [Herramientas Terraform](https://spacelift.io/blog/terraform-tools)
 
 ## 1. Introduction and Theoretical Framework
 
-**pyATS =** The infrastructure for organizing, running, and reporting automated network tests in a professional way.
 
 ## 2. Topology and Architect:
 
@@ -84,11 +74,6 @@ Ollama
 
 ```text
 curl -fsSL https://ollama.com/install.sh | sh
-```
-
-**1.1) Verificar Instalacion:**
-
-```text
 ollama --version
 ```
 
@@ -101,7 +86,7 @@ ollama pull qwen2.5:7b
 ollama run qwen2.5:7b
 ```
 
-![Consultar Modelo](images/01askIA.png)
+
 
 
 ## 5. CREAR DIRECTORIO DE PROYECTO:
@@ -121,15 +106,6 @@ cd ai-infra-assistant
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/environment.sh)"
 ```
 
-**6.2) Descarga de librerias (fastapi, unicorn,request):**
-
-**fastapi:** Un framework web moderno y muy rápido para crear APIs con Python.
-
-**uvicorn:** Un servidor web (ASGI) que se encarga de "levantar" y servir tu aplicación FastAPI.
-
-**requests:** Una librería muy popular para hacer peticiones HTTP (es decir, para que tu código actúe como un navegador y consuma otras APIs o páginas web).
-
-Para qué sirve: Como el entorno virtual está activo, estas librerías se instalarán dentro de la carpeta venv, quedando aisladas del resto del sistema
 
 ```bash
 pip install fastapi uvicorn requests
