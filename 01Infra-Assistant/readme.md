@@ -118,11 +118,7 @@ cd ai-infra-assistant
 **6.1) Crea entorno vitual y activacion:**
 
 ```bash
-apt install python3.14-venv
-python3 -m venv venv
-source venv/bin/activate
-pip install fastapi uvicorn requests
-pip freeze > requirements.txt
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/environment.sh)"
 ```
 
 **6.2) Descarga de librerias (fastapi, unicorn,request):**
