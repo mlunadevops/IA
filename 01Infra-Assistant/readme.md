@@ -68,7 +68,7 @@ Python
 Ollama
 ```
 
-## 3. INSTALAR OLLAMA ():
+## 3. INSTALAR OLLAMA:
 
 **1.1) Instalar Ollama:**
 
@@ -82,7 +82,6 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 ```text
 ollama pull qwen2.5:7b
-ollama run qwen2.5:7b
 ```
 
 
