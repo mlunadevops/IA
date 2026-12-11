@@ -121,8 +121,6 @@ source venv/bin/activate
 ```
 
 ```
-
-```bash
 ai-infra-assistant/
 │
 ├── app/
@@ -141,15 +139,7 @@ ai-infra-assistant/
 
 ## 6. DEFINIR MODELO DE DATOS schemas.py:
 
-Crear un "molde" o "esquema" que define exactamente cómo deben verse los datos que un cliente (por ejemplo, un navegador o una app) envía a tu API. estás definiendo el contrato de entrada de tu API para que FastAPI haga la "magia" de validar, documentar y tipar los datos antes de que lleguen a tu lógica de negocio
-
-¿Qué hace línea por línea?
-
-**from pydantic import BaseModel:** Importa BaseModel, una clase base de la librería Pydantic (que se instaló automáticamente al instalar FastAPI). Pydantic se especializa en validar datos usando los type hints (anotaciones de tipo) de Python.
-
-**class QuestionRequest(BaseModel):** Creas una clase llamada QuestionRequest que hereda de BaseModel. Esto le dice a Python: "Esto no es una clase normal, es un modelo de validación de datos".
-
-**question: str:** Defines que este modelo debe tener un campo llamado question, y que su valor tiene que ser un texto (str).
+**6.1)** Creacion de plantilla de datos define cómo deben verse los datos que un cliente (por ejemplo, un navegador o una app) envía a tu API.
 
 ```bash
 from pydantic import BaseModel
@@ -161,9 +151,8 @@ class QuestionRequest(BaseModel):
 
 ## 9. Crear ollama_client.py:
 
-Este archivo **ollama_client.py** es el "puente" o cliente que conecta tu aplicación de FastAPI con el modelo de lenguaje (LLM) que se ejecuta localmente a través de Ollama.
+Este archivo **ollama_client.py** es el "puente" o cliente que conecta tu aplicación de FastAPI con el modelo de lenguaje (LLM) que se ejecuta localmente a través de Ollama. Creamos este módulo para que se encargue exclusivamente de hablar con la IA.
 
-En términos de arquitectura de software, estás separando las responsabilidades. En lugar de meter todo el código en tu archivo principal (por ejemplo, main.py), creas este módulo para que se encargue exclusivamente de hablar con la IA.
 
 ```bash
 import requests
