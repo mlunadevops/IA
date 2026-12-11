@@ -232,13 +232,22 @@ uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
 En este punto hemos hecho lo siguiente:
 
-✅ Ubuntu Server
-✅ Python Virtual Environment
-✅ Ollama
-✅ Qwen2.5:7B
-✅ FastAPI
-✅ Uvicorn
+✅ Ubuntu Server.
+
+✅ Python Virtual Environment.
+
+✅ Ollama.
+
+✅ Qwen2.5:7B.
+
+✅ FastAPI.
+
+✅ Uvicorn.
+
 ✅ API escuchando en puerto 8000
+
+
+curl http://127.0.0.1:8000/health
 
 ---------------------------------------------------------------------------------
 
