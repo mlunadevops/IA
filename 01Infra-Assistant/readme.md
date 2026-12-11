@@ -116,6 +116,19 @@ cd ~/ai-infra-assistant
 source venv/bin/activate
 ```
 
+venv/
+├── bin/
+│   ├── activate          ← script que activa el entorno
+│   ├── python            ← enlace al Python 3.14 del sistema
+│   ├── pip               ← pip aislado del venv
+│   ├── uvicorn           ← ejecutable de Uvicorn
+│   └── fastapi           ← CLI de FastAPI (si aplica)
+├── lib/
+│   └── python3.14/
+│       └── site-packages/  ← aquí viven FastAPI, Pydantic, etc.
+├── include/
+└── pyvenv.cfg            ← configuración del entorno
+
 
 
 ## 7. ESTRUCTURA INICIAL DEL PROYECTO:
