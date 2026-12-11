@@ -93,6 +93,8 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **5.1) Descargar, correr modelo y ver modelos instalados:**
 
+Instalar **fastapi.**
+
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/environment.sh)"
 ```
@@ -118,7 +120,7 @@ ai-infra-assistant/
 └── README.md
 ```
 
-## 8. Crear schemas.py:
+## 8. DEFINIR MODELO DE DATOS schemas.py:
 
 Crear un "molde" o "esquema" que define exactamente cómo deben verse los datos que un cliente (por ejemplo, un navegador o una app) envía a tu API. estás definiendo el contrato de entrada de tu API para que FastAPI haga la "magia" de validar, documentar y tipar los datos antes de que lleguen a tu lógica de negocio
 
