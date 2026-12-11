@@ -73,8 +73,7 @@ Ollama
 **1.1) Instalar Ollama:**
 
 ```text
-curl -fsSL https://ollama.com/install.sh | sh
-ollama --version
+
 ```
 
 ## 4. DESCARGAR MODELO():
