@@ -70,7 +70,7 @@ Ollama
 
 ## 3. INSTALAR OLLAMA:
 
-**1.1) Instalar Ollama:**
+**3.1) Instalar Ollama:**
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama.sh)"
@@ -89,22 +89,19 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/modelinstall.sh)"
 ```
 
-## 5. CREAR DIRECTORIO DE PROYECTO:
+## 5. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
 
 **5.1) Descargar, correr modelo y ver modelos instalados:**
 
 ```bash
-mkdir ai-infra-assistant
-cd ai-infra-assistant
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/environment.sh)"
 ```
 
 ## 6. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
 
 **6.1) Crea entorno vitual y activacion:**
 
-```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/environment.sh)"
-```
+
 
 ```bash
 pip install fastapi uvicorn requests
