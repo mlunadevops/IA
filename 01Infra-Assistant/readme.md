@@ -115,21 +115,6 @@ cd ai-infra-assistant
 
 ## 6. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
 
-Flujo de trabajo:
-
-**1)** Crear el entorno:                            **python3 -m venv venv**.
-
-**2)** Activar el entorno:                          **source venv/bin/activate**
-
-**3)** Instalar Dependencias y librerias:           **pip install fastapi uvicorn requests**
-
-**4)** Generar el archivo **requirements.txt**:      **pip freeze > requirements.txt**
- 
-**5)** Escribes tu código de Python (ej. main.py): .
-
-Nota: Lo subes a GitHub junto con requirements.txt (pero sin la carpeta venv), Cualquier otra persona que clone tu repositorio solo tendrá que hacer pip install -r requirements.txt para tener su entorno listo y trabajar.
-
-
 **6.1) Crea entorno vitual y activacion:**
 
 ```bash
@@ -139,9 +124,6 @@ source venv/bin/activate
 pip install fastapi uvicorn requests
 pip freeze > requirements.txt
 ```
-
-![Consultar Modelo](images/02askIA.png)
-
 
 **6.2) Descarga de librerias (fastapi, unicorn,request):**
 
