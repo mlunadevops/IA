@@ -89,6 +89,9 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **4.1) Descargar, correr modelo y ver modelos instalados:**
 
+![Model Install](images/modelinstall.svg)
+
+
 **Instala el SLM.**
 
 ```text
