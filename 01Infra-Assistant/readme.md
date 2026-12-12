@@ -81,7 +81,7 @@ Opcional desinstalar ollama:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollamaunistall.sh)"
 ```
 
-## 4. DESCARGAR MODELO():
+## 4. DESCARGAR MODELO(SLM):
 
 **4.1) Descargar, correr modelo y ver modelos instalados:**
 
