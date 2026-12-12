@@ -1,0 +1,227 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 460" width="980" height="460">
+  <defs>
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; fill: #FFFFFF; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; fill: #8B949E; }
+      .zone-label { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; font-weight: 600; fill: #8B949E; letter-spacing: 0.5px; }
+      .node-title-main { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+      .node-title-sec { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+      .node-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 9.5px; fill: #8B949E; text-anchor: middle; }
+      .pipe-label { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 9px; fill: #3FB950; text-anchor: middle; }
+      .ctrl-text { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 9px; fill: #D29922; text-anchor: middle; }
+      .footer-step { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; fill: #8B949E; text-anchor: middle; }
+      .footer-active { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 700; fill: #58A6FF; text-anchor: middle; }
+
+      .ctrl-line {
+        stroke: #D29922;
+        stroke-width: 1.5;
+        stroke-dasharray: 4,3;
+        fill: none;
+        animation: dashMove 14s linear infinite;
+      }
+
+      .flow-line {
+        stroke: #484F58;
+        stroke-width: 1.5;
+        fill: none;
+      }
+
+      .pulse-node {
+        animation: glowPulse 10s ease-in-out infinite;
+      }
+
+      @keyframes dashMove {
+        0% { stroke-dashoffset: 140; }
+        100% { stroke-dashoffset: 0; }
+      }
+
+      @keyframes glowPulse {
+        0%, 100% { stroke-opacity: 1; }
+        50% { stroke-opacity: 0.5; }
+      }
+    </style>
+
+    
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#484F58" />
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#3FB950" />
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D29922" />
+    </marker>
+  </defs>
+
+  
+  <rect width="980" height="460" fill="#0B1016" />
+
+  
+  <text x="20" y="34" class="title">environment.sh — Python Virtual Environment &amp; Dependency Setup</text>
+  <text x="20" y="54" class="subtitle">Real User Detection → System Dep Validation (apt) → venv Initialization → pip Install &amp; Requirements Freeze → Chown &amp; Sanity Verification</text>
+
+  
+  
+  <rect x="20" y="72" width="250" height="340" rx="8" fill="#161B22" fill-opacity="0.55" stroke="#30363D" stroke-dasharray="4,4" stroke-width="1.5" />
+  <text x="32" y="90" class="zone-label">INPUTS &amp; VARIABLES</text>
+
+  
+  <rect x="285" y="72" width="425" height="340" rx="8" fill="#161B22" fill-opacity="0.25" stroke="#21262D" stroke-width="1.5" />
+  <text x="297" y="90" class="zone-label">EXECUTION PIPELINE / PROCESAMIENTO</text>
+
+  
+  <rect x="725" y="72" width="235" height="340" rx="8" fill="#161B22" fill-opacity="0.55" stroke="#30363D" stroke-dasharray="4,4" stroke-width="1.5" />
+  <text x="737" y="90" class="zone-label">OUTPUTS &amp; RESULTADOS</text>
+
+  
+  <rect x="300" y="98" width="395" height="24" rx="4" fill="#161B22" stroke="#D29922" stroke-width="1.2" />
+  <text x="497" y="113" class="ctrl-text">set -euo pipefail | [ "$REAL_USER" != "root" ] | check python3, pip, venv, ensurepip</text>
+  <path d="M 370 122 L 370 134" class="ctrl-line" marker-end="url(#arrow-amber)" />
+  <path d="M 620 122 L 620 134" class="ctrl-line" marker-end="url(#arrow-amber)" />
+
+  
+  <rect x="300" y="374" width="395" height="24" rx="4" fill="#161B22" stroke="#D29922" stroke-width="1.2" />
+  <text x="497" y="389" class="ctrl-text">if [ ! -f "$VENV_DIR/bin/activate" ] → exit 1 | sudo chown -R \(REAL_USER:\)REAL_USER</text>
+  <path d="M 430 374 L 430 348" class="ctrl-line" marker-end="url(#arrow-amber)" />
+  <path d="M 625 374 L 625 348" class="ctrl-line" marker-end="url(#arrow-amber)" />
+
+  
+  
+  <rect x="35" y="120" width="220" height="54" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="145" y="139" class="node-title-sec">User &amp; Path Discovery</text>
+  <text x="145" y="153" class="node-mono">$REAL_USER = \({SUDO_USER:-\)(id -un)}</text>
+  <text x="145" y="165" class="node-mono">$REAL_HOME = getent / cut -d: -f6</text>
+
+  
+  <rect x="35" y="188" width="220" height="60" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="145" y="206" class="node-title-sec">Project Directory &amp; File Targets</text>
+  <text x="145" y="221" class="node-mono">$PROJECT_DIR = $REAL_HOME/ai-infra-assistant</text>
+  <text x="145" y="233" class="node-mono">$VENV_DIR = $PROJECT_DIR/venv</text>
+  <text x="145" y="244" class="node-mono">$REQUIREMENTS_FILE = .../requirements.txt</text>
+
+  
+  <rect x="35" y="262" width="220" height="64" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="145" y="280" class="node-title-sec">Package Requirements</text>
+  <text x="145" y="294" class="node-mono">fastapi | uvicorn[standard] | requests</text>
+  <text x="145" y="306" class="node-mono">pip install --upgrade pip</text>
+  <text x="145" y="318" class="node-mono">python3-pip, python3-venv (system)</text>
+
+  
+  <rect x="35" y="340" width="220" height="54" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="145" y="358" class="node-title-sec">Verification Snippet</text>
+  <text x="145" y="373" class="node-mono">python - &lt;&lt;'PY'</text>
+  <text x="145" y="386" class="node-mono">import fastapi, uvicorn, requests</text>
+
+  
+  
+  <rect x="300" y="132" width="195" height="58" rx="5" fill="rgba(63, 185, 80, 0.12)" stroke="#3FB950" stroke-dasharray="4,3" stroke-width="1.2" />
+  <text x="397" y="144" class="pipe-label">mkdir -p | cd | apt-get update</text>
+  <rect x="312" y="148" width="171" height="38" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="397" y="163" class="node-title-sec">[0/7]-[1/7] Host System Check</text>
+  <text x="397" y="174" class="node-mono">apt-get install python3-pip -venv</text>
+
+  
+  <rect x="542" y="132" width="155" height="58" rx="6" fill="#1C2128" stroke="#58A6FF" stroke-width="2" class="pulse-node" />
+  <text x="619" y="152" class="node-title-main">[2/7] Create venv</text>
+  <text x="619" y="167" class="node-mono">python3 -m venv $VENV_DIR</text>
+  <text x="619" y="179" class="node-mono">or reuse existing $VENV_DIR</text>
+
+  
+  <rect x="300" y="202" width="195" height="66" rx="5" fill="rgba(63, 185, 80, 0.12)" stroke="#3FB950" stroke-dasharray="4,3" stroke-width="1.2" />
+  <text x="397" y="214" class="pipe-label">source bin/activate | pip install</text>
+  <rect x="312" y="219" width="171" height="45" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="397" y="234" class="node-title-sec">[3/7]-[5/7] Environment Setup</text>
+  <text x="397" y="247" class="node-mono">pip --upgrade pip &amp; packages</text>
+
+  
+  <rect x="542" y="204" width="155" height="64" rx="6" fill="#1C2128" stroke="#58A6FF" stroke-width="2" class="pulse-node" />
+  <text x="619" y="224" class="node-title-main">[6/7] Lock Dependencies</text>
+  <text x="619" y="239" class="node-mono">pip freeze &gt; requirements.txt</text>
+  <text x="619" y="252" class="node-mono">$(wc -l) pinned packages</text>
+
+  
+  <rect x="300" y="280" width="195" height="64" rx="5" fill="rgba(63, 185, 80, 0.12)" stroke="#3FB950" stroke-dasharray="4,3" stroke-width="1.2" />
+  <text x="397" y="292" class="pipe-label">sudo chown -R \(REAL_USER:\)REAL_USER</text>
+  <rect x="312" y="297" width="171" height="42" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="397" y="312" class="node-title-sec">[7/7] Fix Ownership</text>
+  <text x="397" y="325" class="node-mono">chown -R on $PROJECT_DIR</text>
+
+  
+  <rect x="542" y="280" width="155" height="64" rx="6" fill="#1C2128" stroke="#58A6FF" stroke-width="2" class="pulse-node" />
+  <text x="619" y="300" class="node-title-main">Sanity Check Script</text>
+  <text x="619" y="315" class="node-mono">python inline interpreter</text>
+  <text x="619" y="328" class="node-mono">fastapi, uvicorn, requests</text>
+
+  
+  
+  <rect x="742" y="124" width="202" height="64" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="843" y="142" class="node-title-sec">Target Directory &amp; venv</text>
+  <text x="843" y="157" class="node-mono">ai-infra-assistant/ created</text>
+  <text x="843" y="169" class="node-mono">venv/ with bin/activate</text>
+  <text x="843" y="180" class="node-mono">python3, pip binaries active</text>
+
+  
+  <rect x="742" y="200" width="202" height="66" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="843" y="219" class="node-title-sec">requirements.txt Locked</text>
+  <text x="843" y="234" class="node-mono">fastapi==*, uvicorn==*</text>
+  <text x="843" y="246" class="node-mono">requests==* + dependencies</text>
+  <text x="843" y="258" class="node-mono">Pinned package file generated</text>
+
+  
+  <rect x="742" y="278" width="202" height="68" rx="6" fill="#1C2128" stroke="#58A6FF" stroke-width="2" class="pulse-node" />
+  <text x="843" y="297" class="node-title-main">✅ Environment Ready</text>
+  <text x="843" y="312" class="node-mono">source venv/bin/activate</text>
+  <text x="843" y="324" class="node-mono">fastapi=*, uvicorn=*, requests=*</text>
+  <text x="843" y="336" class="node-mono">Owner: $REAL_USER</text>
+
+  
+  
+  <line x1="255" y1="150" x2="310" y2="150" class="flow-line" marker-end="url(#arrow-gray)" />
+  
+  <line x1="483" y1="150" x2="540" y2="150" class="flow-line" marker-end="url(#arrow-gray)" />
+  
+  <line x1="697" y1="150" x2="740" y2="150" class="flow-line" marker-end="url(#arrow-gray)" />
+
+  
+  <line x1="255" y1="230" x2="310" y2="230" class="flow-line" marker-end="url(#arrow-gray)" />
+  
+  <line x1="483" y1="230" x2="540" y2="230" class="flow-line" marker-end="url(#arrow-gray)" />
+  
+  <line x1="697" y1="230" x2="740" y2="230" class="flow-line" marker-end="url(#arrow-gray)" />
+
+  
+  <line x1="255" y1="312" x2="310" y2="312" class="flow-line" marker-end="url(#arrow-gray)" />
+  
+  <line x1="483" y1="312" x2="540" y2="312" class="flow-line" marker-end="url(#arrow-gray)" />
+  
+  <line x1="697" y1="312" x2="740" y2="312" class="flow-line" marker-end="url(#arrow-gray)" />
+
+  
+  
+  <circle r="3.5" fill="#3FB950">
+    <animateMotion dur="11s" repeatCount="indefinite" path="M 255 150 L 397 150 L 542 150 L 742 150" />
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.85;1" dur="11s" repeatCount="indefinite" />
+  </circle>
+
+  
+  <circle r="3.5" fill="#3FB950">
+    <animateMotion dur="11s" begin="2.5s" repeatCount="indefinite" path="M 255 230 L 397 230 L 542 230 L 742 230" />
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.85;1" dur="11s" begin="2.5s" repeatCount="indefinite" />
+  </circle>
+
+  
+  <circle r="4" fill="#58A6FF">
+    <animateMotion dur="11s" begin="5s" repeatCount="indefinite" path="M 255 312 L 397 312 L 542 312 L 742 312" />
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.85;1" dur="11s" begin="5s" repeatCount="indefinite" />
+  </circle>
+
+  
+  <line x1="20" y1="424" x2="960" y2="424" stroke="#21262D" stroke-width="1" />
+  <text x="140" y="442" class="footer-step">1. User Detection &amp; System Apt</text>
+  <text x="260" y="442" class="footer-step">→</text>
+  <text x="380" y="442" class="footer-step">2. venv Creation ($VENV_DIR)</text>
+  <text x="505" y="442" class="footer-step">→</text>
+  <text x="625" y="442" class="footer-step">3. Pip Install &amp; requirements.txt</text>
+  <text x="745" y="442" class="footer-step">→</text>
+  <text x="865" y="442" class="footer-active">4. Chown &amp; Python Sanity Check</text>
+</svg>
