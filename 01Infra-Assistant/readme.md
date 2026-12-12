@@ -72,7 +72,7 @@ Ollama
 
 
 
-![Instalar Ollama](images/02svgtovideo.png)
+![Instalar Ollama](images/ollama.svg)
 
 **3.1) Instalar Ollama:**
 
