@@ -70,6 +70,10 @@ Ollama
 
 ## 3. INSTALAR OLLAMA:
 
+
+
+![Instalar Ollama](images/02svgtovideo.png)
+
 **3.1) Instalar Ollama:**
 
 ```text
