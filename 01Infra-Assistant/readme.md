@@ -100,6 +100,9 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 ## 5. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
 
+![Entorno Vritual](images/environment.svg)
+
+
 **Un entorno virtual:** es una carpeta aislada **(sandbox de dependencias, no un sandbox de seguridad)**,  que contiene:
 
 **1)** Su propio intérprete de Python.
