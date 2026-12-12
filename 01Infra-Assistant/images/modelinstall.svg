@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 460" width="980" height="460">
+  <defs>
+    <style>
+      .title { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; fill: #FFFFFF; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; fill: #8B949E; }
+      .zone-label { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; font-weight: 600; fill: #8B949E; letter-spacing: 0.5px; }
+      .node-title-main { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+      .node-title-sec { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+      .node-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 9.5px; fill: #8B949E; text-anchor: middle; }
+      .pipe-label { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 9px; fill: #3FB950; text-anchor: middle; }
+      .ctrl-text { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 9px; fill: #D29922; text-anchor: middle; }
+      .footer-step { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; fill: #8B949E; text-anchor: middle; }
+      .footer-active { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 700; fill: #58A6FF; text-anchor: middle; }
+
+      .ctrl-line {
+        stroke: #D29922;
+        stroke-width: 1.5;
+        stroke-dasharray: 4,3;
+        fill: none;
+        animation: dashMove 12s linear infinite;
+      }
+
+      .flow-line {
+        stroke: #484F58;
+        stroke-width: 1.5;
+        fill: none;
+      }
+
+      .pulse-node {
+        animation: glowPulse 12s ease-in-out infinite;
+      }
+
+      @keyframes dashMove {
+        0% { stroke-dashoffset: 140; }
+        100% { stroke-dashoffset: 0; }
+      }
+
+      @keyframes glowPulse {
+        0%, 100% { stroke-opacity: 1; }
+        50% { stroke-opacity: 0.45; }
+      }
+    </style>
+
+    
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#484F58" />
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#3FB950" />
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D29922" />
+    </marker>
+
+    
+    <path id="path-hw-detect" d="M 255 155 L 340 155" />
+    <path id="path-hw-table" d="M 480 155 L 555 155" />
+    <path id="path-models-menu" d="M 255 245 L 340 245" />
+    <path id="path-choice-pull" d="M 255 320 L 310 320 L 310 315 L 555 315" />
+    <path id="path-menu-pull" d="M 480 245 L 515 245 L 515 315 L 555 315" />
+    <path id="path-table-out" d="M 695 155 L 745 155" />
+    <path id="path-pull-out" d="M 695 315 L 745 315" />
+  </defs>
+
+  
+  <rect width="980" height="460" fill="#0B1016" />
+
+  
+  <text x="20" y="34" class="title">modelinstall.sh — Hardware Audit &amp; Interactive Ollama SLM Installer</text>
+  <text x="20" y="54" class="subtitle">System Specs &amp; Whitelist (\(MODELS) → Hardware Validation &amp; Menu Loop → Interactive Choice (\)choice) → ollama pull &amp; Exit</text>
+
+  
+  
+  <rect x="20" y="72" width="250" height="340" rx="8" fill="#161B22" fill-opacity="0.55" stroke="#30363D" stroke-dasharray="4,4" stroke-width="1.5" />
+  <text x="32" y="90" class="zone-label">INPUTS &amp; VARIABLES</text>
+
+  
+  <rect x="285" y="72" width="425" height="340" rx="8" fill="#161B22" fill-opacity="0.25" stroke="#21262D" stroke-width="1.5" />
+  <text x="297" y="90" class="zone-label">EXECUTION PIPELINE / PROCESAMIENTO</text>
+
+  
+  <rect x="725" y="72" width="235" height="340" rx="8" fill="#161B22" fill-opacity="0.55" stroke="#30363D" stroke-dasharray="4,4" stroke-width="1.5" />
+  <text x="737" y="90" class="zone-label">OUTPUTS &amp; RESULTADOS</text>
+
+  
+  <rect x="300" y="98" width="395" height="24" rx="4" fill="#161B22" stroke="#D29922" stroke-width="1.2" />
+  <text x="497" y="113" class="ctrl-text">set -euo pipefail | command -v ollama | ARCH==x86_64/amd64 | $RAM_MB &gt;= 7500</text>
+  <path d="M 410 122 L 410 132" class="ctrl-line" marker-end="url(#arrow-amber)" />
+  <path d="M 625 122 L 625 132" class="ctrl-line" marker-end="url(#arrow-amber)" />
+
+  
+  <rect x="300" y="374" width="395" height="24" rx="4" fill="#161B22" stroke="#D29922" stroke-width="1.2" />
+  <text x="497" y="389" class="ctrl-text">if [ "choice" = "0" ] → exit 0 | if [ -z "{MODELS[$choice]:-}" ] → exit 1</text>
+  <path d="M 410 374 L 410 278" class="ctrl-line" marker-end="url(#arrow-amber)" />
+  <path d="M 625 374 L 625 348" class="ctrl-line" marker-end="url(#arrow-amber)" />
+
+  
+  
+  <rect x="35" y="128" width="220" height="54" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="145" y="147" class="node-title-sec">System Hardware &amp; Limits</text>
+  <text x="145" y="162" class="node-mono">/proc/cpuinfo | uname -m | free -m</text>
+  <text x="145" y="174" class="node-mono">MIN_RAM_MB=7500 (~7.5 GB)</text>
+
+  
+  <rect x="35" y="212" width="220" height="66" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="145" y="231" class="node-title-sec">declare -A MODELS (1..9)</text>
+  <text x="145" y="246" class="node-mono">llama3.2 | qwen2.5 | gemma3/4</text>
+  <text x="145" y="259" class="node-mono">phi3 | phi3.5 | phi4-mini (tag|name|size)</text>
+
+  
+  <rect x="35" y="295" width="220" height="54" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="145" y="314" class="node-title-sec">Interactive User Selection</text>
+  <text x="145" y="329" class="node-mono">read -rp "...(0 to exit): " choice</text>
+  <text x="145" y="341" class="node-mono">$choice ∈ {0, 1..9}</text>
+
+  
+  
+  <rect x="300" y="128" width="195" height="62" rx="5" fill="rgba(63, 185, 80, 0.12)" stroke="#3FB950" stroke-dasharray="4,3" stroke-width="1.2" />
+  <text x="397" y="140" class="pipe-label">grep / nproc / awk '/^Mem:/'</text>
+  <rect x="312" y="145" width="171" height="39" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="397" y="161" class="node-title-sec">Hardware Detection</text>
+  <text x="397" y="174" class="node-mono">$CPU_MODEL $CPU_CORES $RAM_GB</text>
+
+  
+  <rect x="300" y="212" width="195" height="66" rx="5" fill="rgba(63, 185, 80, 0.12)" stroke="#3FB950" stroke-dasharray="4,3" stroke-width="1.2" />
+  <text x="397" y="224" class="pipe-label">${!MODELS[@]} | tr ' ' '\n' | sort -n</text>
+  <rect x="312" y="230" width="171" height="42" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="397" y="246" class="node-title-sec">for key Menu Parser</text>
+  <text x="397" y="260" class="node-mono">IFS='|' read -r tag name size desc</text>
+
+  
+  <rect x="550" y="132" width="145" height="54" rx="6" fill="#1C2128" stroke="#58A6FF" stroke-width="2" class="pulse-node" />
+  <text x="622" y="152" class="node-title-main">Spec Table &amp; Gate</text>
+  <text x="622" y="167" class="node-mono">printf table + arch/RAM</text>
+  <text x="622" y="179" class="node-mono">pass → ✅ Hardware meets</text>
+
+  
+  <rect x="550" y="286" width="145" height="62" rx="6" fill="#1C2128" stroke="#58A6FF" stroke-width="2" class="pulse-node" />
+  <text x="622" y="307" class="node-title-main">Model Download</text>
+  <text x="622" y="322" class="node-mono">IFS='|' read tag name</text>
+  <text x="622" y="335" class="node-mono">ollama pull "$tag"</text>
+
+  
+  
+  <rect x="742" y="128" width="202" height="58" rx="6" fill="#1C2128" stroke="#3FB950" stroke-width="1.5" />
+  <text x="843" y="148" class="node-title-sec">STDOUT Spec &amp; Menu</text>
+  <text x="843" y="163" class="node-mono">Box-drawn Hardware Table</text>
+  <text x="843" y="176" class="node-mono">[1..9] SLM List Rendered</text>
+
+  
+  <rect x="742" y="206" width="202" height="56" rx="6" fill="#1C2128" stroke="#D29922" stroke-width="1.5" />
+  <text x="843" y="226" class="node-title-sec">Guard &amp; Cancel Exits</text>
+  <text x="843" y="241" class="node-mono">exit 1 (No Ollama/Arch/RAM/Opt)</text>
+  <text x="843" y="253" class="node-mono">exit 0 (choice == "0")</text>
+
+  
+  <rect x="742" y="284" width="202" height="66" rx="6" fill="#1C2128" stroke="#58A6FF" stroke-width="2" class="pulse-node" />
+  <text x="843" y="305" class="node-title-main">SLM Ready &amp; Run Hint</text>
+  <text x="843" y="320" class="node-mono">✅ Done. ollama run $tag</text>
+  <text x="843" y="334" class="node-mono">Est. 3–8 tokens/s (${RAM_GB}GB)</text>
+
+  
+  <line x1="255" y1="155" x2="310" y2="155" class="flow-line" marker-end="url(#arrow-gray)" />
+  <line x1="483" y1="155" x2="548" y2="155" class="flow-line" marker-end="url(#arrow-gray)" />
+  <line x1="695" y1="155" x2="740" y2="155" class="flow-line" marker-end="url(#arrow-gray)" />
+  <line x1="255" y1="245" x2="310" y2="245" class="flow-line" marker-end="url(#arrow-gray)" />
+  <path d="M 483 245 L 516 245 L 516 305 L 548 305" class="flow-line" marker-end="url(#arrow-gray)" />
+  <path d="M 255 322 L 548 322" class="flow-line" marker-end="url(#arrow-gray)" />
+  <line x1="695" y1="317" x2="740" y2="317" class="flow-line" marker-end="url(#arrow-gray)" />
+  <path d="M 695 234 L 740 234" class="ctrl-line" marker-end="url(#arrow-amber)" />
+
+  
+  
+  <circle r="3.5" fill="#3FB950">
+    <animateMotion dur="12s" repeatCount="indefinite" path="M 255 155 L 397 155 L 622 155 L 742 155" />
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.85;1" dur="12s" repeatCount="indefinite" />
+  </circle>
+
+  
+  <circle r="3.5" fill="#3FB950">
+    <animateMotion dur="12s" begin="2s" repeatCount="indefinite" path="M 255 245 L 397 245 L 516 245 L 516 305 L 622 305 L 742 305" />
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.85;1" dur="12s" begin="2s" repeatCount="indefinite" />
+  </circle>
+
+  
+  <circle r="4" fill="#58A6FF">
+    <animateMotion dur="12s" begin="4s" repeatCount="indefinite" path="M 255 322 L 622 322 L 742 322" />
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.85;1" dur="12s" begin="4s" repeatCount="indefinite" />
+  </circle>
+
+  
+  <line x1="20" y1="424" x2="960" y2="424" stroke="#21262D" stroke-width="1" />
+  <text x="140" y="442" class="footer-step">1. Check Ollama Binary</text>
+  <text x="260" y="442" class="footer-step">→</text>
+  <text x="380" y="442" class="footer-step">2. Detect &amp; Validate Hardware</text>
+  <text x="505" y="442" class="footer-step">→</text>
+  <text x="625" y="442" class="footer-step">3. Render Menu &amp; Read $choice</text>
+  <text x="745" y="442" class="footer-step">→</text>
+  <text x="865" y="442" class="footer-active">4. Execute ollama pull $tag</text>
+</svg>
