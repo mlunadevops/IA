@@ -14,6 +14,8 @@
 
 4B–8B en lugar de 1B
 
+3B–4B (Core I56ta Gen 12 Ram)
+
 [Herramientas Terraform](https://spacelift.io/blog/terraform-tools)
 
 ## 1. Introduction and Theoretical Framework
