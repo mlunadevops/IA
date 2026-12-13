@@ -110,6 +110,9 @@ declare -A MODELS=(
     ["14"]="phi3.5:mini|Microsoft Phi-3.5 Mini|~3.50GB|Outstanding reasoning and coding (heavy for old CPUs)"
     ["15"]="phi4-mini:3.8b|Microsoft Phi-4 Mini|~3.50GB|Updated Phi mini version (requires ~8GB+ RAM)"
     ["16"]="llama3.2:3b|Meta Llama 3.2 3B|~3.50GB|CPU classic, stable and reliable (heavy for old CPUs)"
+    ["17"]="gemma3:4b|Google Gemma 3 4B|~3.30GB|Strong multilingual & instruction following, great upgrade from 1B"
+    ["18"]="qwen3:4b|Qwen3 4B|~2.60GB|Fast 4B reasoning & CLI model, supports /no_think mode"
+    ["19"]="gemma4:e4b|Google Gemma 4 E4B|~4.80GB|Higher-capacity Gemma 4 edge model (fits in 10GB RAM)"
 )
 
 # Get already installed models to mark them in the menu
