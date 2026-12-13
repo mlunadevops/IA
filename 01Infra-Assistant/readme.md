@@ -12,6 +12,8 @@
 | **01** | [Week 1](./resources/masterpr.md/) | Master Prompt |
 
 
+4B–8B en lugar de 1B
+
 [Herramientas Terraform](https://spacelift.io/blog/terraform-tools)
 
 ## 1. Introduction and Theoretical Framework
