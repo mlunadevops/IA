@@ -286,6 +286,16 @@ En el menú superior ve a Entorno de ejecución (Runtime) → Cambiar tipo de en
 Selecciona GPU T4 (es la GPU gratuita de 15 GB de VRAM que incluye Colab) y haz clic en Guardar.
 
 
+```bash
+%%capture
+import os
+if "COLAB_" not in "".join(os.environ.keys()):
+    !pip install unsloth
+else:
+    !pip install --no-deps bitsandbytes accelerate xformers==0.0.29.post3 peft trl triton cut_cross_entropy unsloth_zoo
+    !pip install sentencepiece protobuf "datasets>=3.4.1" huggingface_hub hf_transfer
+    !pip install --no-deps unsloth
+```
 
 
 
