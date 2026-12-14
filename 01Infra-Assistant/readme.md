@@ -271,6 +271,26 @@ curl http://127.0.0.1:8000/health
 
 ---------------------------------------------------------------------------------
 
+## ENTRENAR EL MODELO:
+
+Entrenar tu SLM con Unsloth gratis en Google Colab es rápido (toma unos 15 a 25 minutos para un modelo de 3B) y te permite exportar el archivo .gguf listo para pasarlo por scp a tu pvethinkpad con Ollama.
+
+**Paso 1:** Activar la GPU gratuita en Google Colab
+Entra a colab.research.google.com y crea un Nuevo cuaderno (New notebook).
+
+
+https://colab.research.google.com/
+
+En el menú superior ve a Entorno de ejecución (Runtime) → Cambiar tipo de entorno de ejecución (Change runtime type).
+
+Selecciona GPU T4 (es la GPU gratuita de 15 GB de VRAM que incluye Colab) y haz clic en Guardar.
+
+
+
+
+
+
+
 
 
 **4.2) Descargar, correr modelo y ver modelos instalados:**
