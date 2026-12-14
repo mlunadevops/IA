@@ -276,15 +276,13 @@ curl http://127.0.0.1:8000/health
 Entrenar tu SLM con Unsloth gratis en Google Colab es rápido (toma unos 15 a 25 minutos para un modelo de 3B) y te permite exportar el archivo .gguf listo para pasarlo por scp a tu pvethinkpad con Ollama.
 
 **Paso 1:** Activar la GPU gratuita en Google Colab
-Entra a colab.research.google.com y crea un Nuevo cuaderno (New notebook).
-
-
-https://colab.research.google.com/
+Entra a https://colab.research.google.com/ y crea un Nuevo cuaderno (New notebook).
 
 En el menú superior ve a Entorno de ejecución (Runtime) → Cambiar tipo de entorno de ejecución (Change runtime type).
 
 Selecciona GPU T4 (es la GPU gratuita de 15 GB de VRAM que incluye Colab) y haz clic en Guardar.
 
+**Paso 1:**
 
 ```bash
 %%capture
@@ -299,8 +297,36 @@ else:
 
 ![Consultar API](images/01Steptone.png)
 
+**Paso 2:**
 
 
+```bash
+from unsloth import FastLanguageModel
+import torch
+
+max_seq_length = 2048
+dtype = None
+load_in_4bit = True
+
+model, tokenizer = FastLanguageModel.from_pretrained(
+    model_name="unsloth/Qwen2.5-Coder-3B-Instruct-bnb-4bit",
+    max_seq_length=max_seq_length,
+    dtype=dtype,
+    load_in_4bit=load_in_4bit,
+)
+
+model = FastLanguageModel.get_peft_model(
+    model,
+    r=16,
+    target_modules=["q_proj", "k_proj", "v_proj", "o_proj",
+                    "gate_proj", "up_proj", "down_proj"],
+    lora_alpha=16,
+    lora_dropout=0,
+    bias="none",
+    use_gradient_checkpointing="unsloth",
+    random_state=3407,
+)
+```
 
 ------------------------------------------------------------------------------------------------------------------------------------------
 
