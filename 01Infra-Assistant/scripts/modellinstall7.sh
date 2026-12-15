@@ -1,0 +1,316 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo ">>> Checking that Ollama is available..."
+if ! command -v ollama &> /dev/null; then
+    echo "❌ Ollama is not installed. Please run your Ollama install script first."
+    exit 1
+fi
+
+if ! ollama list &> /dev/null; then
+    echo "⚠️  Ollama CLI is installed, but the Ollama service is not responding."
+    echo "   Start it first with: systemctl start ollama (or 'ollama serve')"
+    exit 1
+fi
+
+# ---------------------------------------------------------------
+# Detect hardware: CPU model, cores, architecture, AVX/AVX2 and RAM
+# ---------------------------------------------------------------
+echo ""
+echo ">>> Detecting hardware..."
+
+CPU_MODEL=$(awk -F': ' '/model name/{gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}' /proc/cpuinfo 2>/dev/null || echo "Unknown")
+CPU_CORES=$(nproc 2>/dev/null || echo "?")
+CPU_ARCH=$(uname -m 2>/dev/null || echo "unknown")
+
+if grep -qw "avx2" /proc/cpuinfo 2>/dev/null; then
+    CPU_SIMD="AVX2 (Fast)"
+    AVX_LEVEL=2
+elif grep -qw "avx" /proc/cpuinfo 2>/dev/null; then
+    CPU_SIMD="AVX only (Legacy CPU - 3B-4B models will be slower)"
+    AVX_LEVEL=1
+else
+    CPU_SIMD="No AVX (Very slow CPU inference)"
+    AVX_LEVEL=0
+fi
+
+if command -v free &> /dev/null; then
+    RAM_MB=$(free -m | awk '/^Mem:/{print $2}')
+    AVAIL_RAM_MB=$(free -m | awk '/^Mem:/{print $7}')
+elif [ -r /proc/meminfo ]; then
+    RAM_MB=$(awk '/MemTotal/{printf "%d", $2/1024}' /proc/meminfo)
+    AVAIL_RAM_MB=$(awk '/MemAvailable/{printf "%d", $2/1024}' /proc/meminfo)
+else
+    RAM_MB=0
+    AVAIL_RAM_MB=0
+fi
+
+RAM_GB=$(awk -v mb="$RAM_MB" 'BEGIN{printf "%.1f", mb/1024}')
+AVAIL_RAM_GB=$(awk -v mb="$AVAIL_RAM_MB" 'BEGIN{printf "%.1f", mb/1024}')
+
+# Resolve Ollama models directory
+if [ -n "${OLLAMA_MODELS:-}" ]; then
+    OLLAMA_DIR="$OLLAMA_MODELS"
+elif [ -d "/usr/share/ollama/.ollama/models" ]; then
+    OLLAMA_DIR="/usr/share/ollama/.ollama/models"
+elif [ -d "$HOME/.ollama/models" ]; then
+    OLLAMA_DIR="$HOME/.ollama/models"
+else
+    OLLAMA_DIR="/"
+fi
+
+DISK_AVAIL_GB=$(df -BG "$OLLAMA_DIR" 2>/dev/null | awk 'NR==2{gsub("G",""); print $4}' || echo "0")
+
+echo ""
+echo "╭─────────────────┬────────────────────────────────────────────────────╮"
+printf "│ %-15s │ %-50.50s │\n" "Component" "Details"
+echo "├─────────────────┼────────────────────────────────────────────────────┤"
+printf "│ %-15s │ %-50.50s │\n" "CPU" "$CPU_MODEL"
+printf "│ %-15s │ %-50.50s │\n" "Cores / Arch" "${CPU_CORES} cores (${CPU_ARCH})"
+printf "│ %-15s │ %-50.50s │\n" "Vector Instr." "$CPU_SIMD"
+printf "│ %-15s │ %-50.50s │\n" "RAM (Total/Free)" "${RAM_GB} GB total / ${AVAIL_RAM_GB} GB available"
+printf "│ %-15s │ %-50.50s │\n" "Free Disk" "${DISK_AVAIL_GB} GB (${OLLAMA_DIR})"
+echo "╰─────────────────┴────────────────────────────────────────────────────╯"
+echo ""
+
+# ---------------------------------------------------------------
+# Minimum requirements check for 3B-4B models
+# ---------------------------------------------------------------
+MIN_RAM_MB=5800   # ~5.8 GB minimum total RAM for 3B-4B quantized models
+
+if [ "$CPU_ARCH" != "x86_64" ] && [ "$CPU_ARCH" != "amd64" ]; then
+    echo "❌ Unsupported architecture: $CPU_ARCH"
+    echo "   These SLMs require a 64-bit x86_64 CPU."
+    exit 1
+fi
+
+if [ "$RAM_MB" -lt "$MIN_RAM_MB" ]; then
+    echo "❌ Insufficient RAM: detected ${RAM_GB} GB (minimum recommended for 3B–4B models: 6.0 GB)."
+    echo "   Allocate more RAM to this container/VM."
+    exit 1
+fi
+
+echo "✅ Hardware meets baseline for 3B–4B SLMs (x86_64 CPU, ≥ 6.0 GB RAM)."
+
+# ---------------------------------------------------------------
+# Dynamic hardware tier & recommendation engine (3B–4B Unsloth-ready)
+# ---------------------------------------------------------------
+if [ "$AVX_LEVEL" -eq 2 ] && [ "$AVAIL_RAM_MB" -ge 6500 ]; then
+    HW_TIER="Tier A (AVX2 + ≥6.5GB Free RAM) — Optimal for 3.8B–4B Unsloth models"
+    RECOMMENDED_TAGS=("qwen3:4b" "gemma3:4b" "phi4-mini:3.8b")
+elif [ "$AVX_LEVEL" -eq 2 ] && [ "$AVAIL_RAM_MB" -ge 4500 ]; then
+    HW_TIER="Tier B (AVX2 + 4.5–6.5GB Free RAM) — Optimal for lightweight 3B models"
+    RECOMMENDED_TAGS=("qwen2.5-coder:3b" "qwen2.5:3b" "qwen3:4b")
+else
+    HW_TIER="Tier C (Tight Free RAM or Legacy SIMD) — Use lightest 3B option & limit context"
+    RECOMMENDED_TAGS=("qwen2.5-coder:3b" "qwen2.5:3b")
+fi
+
+echo "🎯 Hardware Profile: $HW_TIER"
+echo "   Best fit for this machine: ${RECOMMENDED_TAGS[*]}"
+echo ""
+
+# ---------------------------------------------------------------
+# Whitelist of 3B–4B SLMs with official Unsloth fine-tuning support
+# Format: "tag|Name|SizeGB|Unsloth_Repo|Description"
+# ---------------------------------------------------------------
+declare -A MODELS=(
+    ["1"]="qwen2.5:3b|Qwen 2.5 3B|2.00|unsloth/Qwen2.5-3B-Instruct-bnb-4bit|Fast general & multilingual 3B model, easy to fine-tune"
+    ["2"]="qwen2.5-coder:3b|Qwen 2.5 Coder 3B|2.00|unsloth/Qwen2.5-Coder-3B-Instruct-bnb-4bit|Code & CLI specialist (ideal for Cisco IOS/XE & scripts)"
+    ["3"]="llama3.2:3b|Meta Llama 3.2 3B|2.00|unsloth/Llama-3.2-3B-Instruct-bnb-4bit|Stable classic 3B model with wide Unsloth notebook support"
+    ["4"]="phi3.5:mini|Microsoft Phi-3.5 Mini (3.8B)|2.20|unsloth/Phi-3.5-mini-instruct-bnb-4bit|Strong logic, technical reasoning & structured output"
+    ["5"]="phi4-mini:3.8b|Microsoft Phi-4 Mini (3.8B)|2.50|unsloth/Phi-4-mini-instruct-bnb-4bit|Updated Phi mini architecture, high CLI & reasoning accuracy"
+    ["6"]="qwen3:4b|Qwen 3 4B|2.60|unsloth/Qwen3-4B-unsloth-bnb-4bit|Fast 4B reasoning & instruction model, supports /no_think"
+    ["7"]="gemma3:4b|Google Gemma 3 4B|3.30|unsloth/gemma-3-4b-it-bnb-4bit|Strong multilingual & instruction following, great upgrade from 1B"
+    ["8"]="gemma4:e4b|Google Gemma 4 E4B|4.80|unsloth/gemma-4-E4B-it-unsloth-bnb-4bit|Higher-capacity Gemma 4 multimodal/edge model (fits in 10GB RAM)"
+)
+
+INSTALLED_MODELS=$(ollama list 2>/dev/null | awk 'NR>1 {print $1}' | sed 's/:latest$//' || true)
+
+echo ">>> Available 3B–4B SLMs (Unsloth Fine-Tuning Compatible):"
+echo ""
+for key in $(printf '%s\n' "${!MODELS[@]}" | sort -n); do
+    IFS='|' read -r tag name size_gb unsloth_repo desc <<< "${MODELS[$key]}"
+    norm_tag="${tag%:latest}"
+
+    status=""
+    if echo "$INSTALLED_MODELS" | grep -qx "$norm_tag"; then
+        status=" ✅ [INSTALLED]"
+    fi
+
+    rec_badge=""
+    for rtag in "${RECOMMENDED_TAGS[@]}"; do
+        if [ "$tag" = "$rtag" ]; then
+            rec_badge=" ⭐ [RECOMMENDED FOR YOUR HW]"
+            break
+        fi
+    done
+
+    printf "  [%2s] %s%s%s\n" "$key" "$name" "$rec_badge" "$status"
+    echo "       Ollama Tag   : $tag  |  Est. Size: ~${size_gb}GB"
+    echo "       Unsloth Repo : $unsloth_repo"
+    echo "       Notes        : $desc"
+    echo ""
+done
+
+echo "  [ 0] Exit"
+echo ""
+
+while true; do
+    read -rp "Enter the number of the model to download (0 to exit): " choice
+    choice=$(echo "$choice" | xargs)
+
+    if [ "$choice" = "0" ] || [ -z "$choice" ]; then
+        echo "Exiting."
+        exit 0
+    fi
+
+    if [[ "$choice" =~ ^[0-9]+$ ]] && [ -n "${MODELS[$choice]:-}" ]; then
+        break
+    fi
+
+    echo "❌ Invalid option: '$choice'. Please select a valid number from the list or 0 to exit."
+done
+
+IFS='|' read -r tag name size_gb unsloth_repo _ <<< "${MODELS[$choice]}"
+est_ram_mb=$(awk -v g="$size_gb" 'BEGIN{printf "%d", g * 1024 + 1200}')
+min_disk_gb=$(awk -v g="$size_gb" 'BEGIN{printf "%d", g + 1}')
+
+# Check disk space before pulling
+if [[ "$DISK_AVAIL_GB" =~ ^[0-9]+$ ]] && [ "$DISK_AVAIL_GB" -lt "$min_disk_gb" ]; then
+    echo ""
+    echo "❌ Insufficient disk space in $OLLAMA_DIR: ${DISK_AVAIL_GB} GB available (need at least ~${min_disk_gb} GB)."
+    exit 1
+fi
+
+# Warn if hardware is tight for selected model
+if [ "$AVAIL_RAM_MB" -lt "$est_ram_mb" ] || [ "$AVX_LEVEL" -lt 2 ]; then
+    echo ""
+    echo "⚠️  Warning: $name (~${size_gb}GB) may run slowly or leave tight RAM headroom on your current setup."
+    echo "   Available RAM: ${AVAIL_RAM_GB} GB | Vector support: ${CPU_SIMD}"
+    read -rp "   Do you still want to proceed? (y/N): " confirm
+    if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+        echo "Download cancelled."
+        exit 0
+    fi
+fi
+
+echo ""
+echo ">>> Downloading $name ($tag)..."
+ollama pull "$tag"
+
+# ---------------------------------------------------------------
+# Interactive Model Optimization Step (Modelfile Creation)
+# ---------------------------------------------------------------
+echo ""
+echo "---------------------------------------------------------------"
+echo "⚙️  OPTIONAL: CREATE A CUSTOM OPTIMIZED MODEL VARIANT"
+echo "---------------------------------------------------------------"
+echo "This creates a lightweight derivative profile on top of '$tag' without"
+echo "duplicating model weights on disk. You can tune:"
+echo "  • Model Name  : Custom Ollama tag for your tuned profile."
+echo "  • Temperature : Controls creativity vs. precision (0.1 = strict/CLI, 0.7 = creative)."
+echo "  • Context Size: Max memory window in tokens (lower = faster & uses less RAM)."
+echo "  • CPU Threads : Automatically tuned to your ${CPU_CORES}-core processor."
+echo ""
+
+read -rp "Do you want to create an optimized variant now? (y/N): " opt_choice
+opt_choice=$(echo "$opt_choice" | xargs)
+
+if [[ "$opt_choice" =~ ^[Yy]$ ]]; then
+    # Calculate optimal CPU threads (leave 1 core free if >= 4 cores to keep OS responsive)
+    if [[ "$CPU_CORES" =~ ^[0-9]+$ ]] && [ "$CPU_CORES" -ge 4 ]; then
+        OPT_THREADS=$((CPU_CORES - 1))
+    else
+        OPT_THREADS="${CPU_CORES:-2}"
+    fi
+
+    # Suggest default context window based on hardware tier
+    if [ "$AVX_LEVEL" -eq 2 ] && [ "$AVAIL_RAM_MB" -ge 6500 ]; then
+        DEFAULT_CTX=4096
+    else
+        DEFAULT_CTX=2048
+    fi
+
+    DEFAULT_OPT_NAME="${tag//:/-}-opt"
+
+    echo ""
+    # 1. Choose custom model name
+    while true; do
+        read -rp "1) Custom model name [default: $DEFAULT_OPT_NAME]: " input_name
+        input_name=$(echo "$input_name" | xargs)
+        OPT_NAME="${input_name:-$DEFAULT_OPT_NAME}"
+        if [[ "$OPT_NAME" =~ ^[a-zA-Z0-9._:-]+$ ]]; then
+            break
+        fi
+        echo "❌ Invalid name. Use only letters, numbers, dots, dashes, underscores, or colons."
+    done
+
+    # 2. Choose Temperature
+    echo ""
+    echo "   Temperature guide: [0.1] Strict/Deterministic (CLI, Cisco, code) | [0.5] Balanced | [0.8] Creative"
+    while true; do
+        read -rp "2) Temperature (0.0 to 1.0) [default: 0.1]: " input_temp
+        input_temp=$(echo "$input_temp" | xargs)
+        OPT_TEMP="${input_temp:-0.1}"
+        if awk -v t="$OPT_TEMP" 'BEGIN{exit !(t ~ /^[0-9]+(\.[0-9]+)?$/ && t >= 0.0 && t <= 1.0)}'; then
+            break
+        fi
+        echo "❌ Invalid value. Enter a number between 0.0 and 1.0 (e.g., 0.1)."
+    done
+
+    # 3. Choose Context Window (num_ctx)
+    echo ""
+    echo "   Context guide: [2048] Fast & low RAM | [4096] Balanced | [8192] Long docs/RAG (uses more RAM)"
+    while true; do
+        read -rp "3) Context window size (num_ctx) [default: $DEFAULT_CTX]: " input_ctx
+        input_ctx=$(echo "$input_ctx" | xargs)
+        OPT_CTX="${input_ctx:-$DEFAULT_CTX}"
+        if [[ "$OPT_CTX" =~ ^[0-9]+$ ]] && [ "$OPT_CTX" -ge 512 ] && [ "$OPT_CTX" -le 32768 ]; then
+            break
+        fi
+        echo "❌ Invalid value. Enter an integer between 512 and 32768 (e.g., 2048)."
+    done
+
+    TMP_MODELFILE=$(mktemp)
+    cat <<EOF > "$TMP_MODELFILE"
+FROM $tag
+PARAMETER num_ctx $OPT_CTX
+PARAMETER num_thread $OPT_THREADS
+PARAMETER temperature $OPT_TEMP
+EOF
+
+    echo ""
+    echo ">>> Creating optimized model '$OPT_NAME'..."
+    echo "    Base Model  : $tag"
+    echo "    Context     : $OPT_CTX tokens"
+    echo "    Temperature : $OPT_TEMP"
+    echo "    CPU Threads : $OPT_THREADS"
+    ollama create "$OPT_NAME" -f "$TMP_MODELFILE"
+    rm -f "$TMP_MODELFILE"
+
+    echo ""
+    echo "✅ Optimized model '$OPT_NAME' created successfully!"
+    ACTIVE_TAG="$OPT_NAME"
+else
+    ACTIVE_TAG="$tag"
+fi
+
+echo ""
+echo "==============================================================="
+echo "✅ Setup Complete!"
+echo "   Base Model   : $tag"
+if [ "$ACTIVE_TAG" != "$tag" ]; then
+    echo "   Tuned Model  : $ACTIVE_TAG"
+fi
+echo "   Run locally  : ollama run $ACTIVE_TAG"
+echo "   Unsloth Repo : "$unsloth_repo""
+if [[ "$tag" == qwen3* ]]; then
+    echo "   💡 Qwen3 Tip : Start prompts with /no_think for instant responses without long reasoning."
+fi
+echo "==============================================================="
+
+read -rp "Do you want to start an interactive session with $ACTIVE_TAG now? (y/N): " run_now
+if [[ "$run_now" =~ ^[Yy]$ ]]; then
+    exec ollama run "$ACTIVE_TAG"
+fi
