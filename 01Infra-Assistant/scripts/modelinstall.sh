@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+TMP_MODELFILE=""
+cleanup() {
+    if [ -n "${TMP_MODELFILE:-}" ] && [ -f "$TMP_MODELFILE" ]; then
+        rm -f "$TMP_MODELFILE"
+    fi
+}
+trap cleanup EXIT INT TERM
+
 echo ">>> Checking that Ollama is available..."
 if ! command -v ollama &> /dev/null; then
     echo "❌ Ollama is not installed. Please run your Ollama install script first."
@@ -45,6 +53,9 @@ else
     AVAIL_RAM_MB=0
 fi
 
+RAM_MB=${RAM_MB:-0}
+AVAIL_RAM_MB=${AVAIL_RAM_MB:-0}
+
 RAM_GB=$(awk -v mb="$RAM_MB" 'BEGIN{printf "%.1f", mb/1024}')
 AVAIL_RAM_GB=$(awk -v mb="$AVAIL_RAM_MB" 'BEGIN{printf "%.1f", mb/1024}')
 
@@ -59,7 +70,8 @@ else
     OLLAMA_DIR="/"
 fi
 
-DISK_AVAIL_GB=$(df -BG "$OLLAMA_DIR" 2>/dev/null | awk 'NR==2{gsub("G",""); print $4}' || echo "0")
+DISK_AVAIL_GB=$(df -BG "$OLLAMA_DIR" 2>/dev/null | awk 'NR==2{gsub(/[^0-9]/,"",$4); print $4}' || echo "0")
+DISK_AVAIL_GB=${DISK_AVAIL_GB:-0}
 
 echo ""
 echo "╭─────────────────┬────────────────────────────────────────────────────╮"
@@ -197,7 +209,10 @@ fi
 
 echo ""
 echo ">>> Downloading $name ($tag)..."
-ollama pull "$tag"
+if ! ollama pull "$tag"; then
+    echo "❌ Failed to pull model '$tag'. Verify network access or tag availability in Ollama."
+    exit 1
+fi
 
 # ---------------------------------------------------------------
 # Interactive Model Optimization Step (Modelfile Creation)
@@ -286,12 +301,17 @@ EOF
     echo "    Context     : $OPT_CTX tokens"
     echo "    Temperature : $OPT_TEMP"
     echo "    CPU Threads : $OPT_THREADS"
-    ollama create "$OPT_NAME" -f "$TMP_MODELFILE"
-    rm -f "$TMP_MODELFILE"
-
-    echo ""
-    echo "✅ Optimized model '$OPT_NAME' created successfully!"
-    ACTIVE_TAG="$OPT_NAME"
+    if ollama create "$OPT_NAME" -f "$TMP_MODELFILE"; then
+        rm -f "$TMP_MODELFILE"
+        TMP_MODELFILE=""
+        echo ""
+        echo "✅ Optimized model '$OPT_NAME' created successfully!"
+        ACTIVE_TAG="$OPT_NAME"
+    else
+        echo ""
+        echo "❌ Failed to create optimized model '$OPT_NAME'. Falling back to base model '$tag'."
+        ACTIVE_TAG="$tag"
+    fi
 else
     ACTIVE_TAG="$tag"
 fi
@@ -304,7 +324,7 @@ if [ "$ACTIVE_TAG" != "$tag" ]; then
     echo "   Tuned Model  : $ACTIVE_TAG"
 fi
 echo "   Run locally  : ollama run $ACTIVE_TAG"
-echo "   Unsloth Repo : "$unsloth_repo""
+echo "   Unsloth Repo : $unsloth_repo"
 if [[ "$tag" == qwen3* ]]; then
     echo "   💡 Qwen3 Tip : Start prompts with /no_think for instant responses without long reasoning."
 fi
