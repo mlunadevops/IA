@@ -25,39 +25,6 @@ Instalacion automatizada de OS optimizado para correr OLLAMA. En un PC Core I5 6
 
 **3.1)** En Proxmox, crea un contenedor LXC, eligiendo la plantilla Debian 12 o Ubuntu 24.04.
 
-Asigna 4 núcleos de CPU, 8–10GB de RAM, 20GB+ de disco.
-
-
-**3.1)** Descargar la plantilla oficial de **Debian 12**:
-
-En la Shell de Proxmox, actualiza el catálogo de plantillas y descarga la imagen mínima de **Debian 12 (bookworm)**:
-
-```text
-pveam update
-pveam download local debian-12-standard_12.12-1_amd64.tar.zst
-```
-
-
-**3.2)** Crear el contenedor LXC optimizado para tus 12 GB de RAM:
-
-Script crea LXC ID 202, 10 GB RAM, 2 GB Swap, 4 core CPU, 35 GB SSD (local-lvm) y red por DHCP. Además, **activa nesting=1.**
-
-```text
-pct create 202 local:vztmpl/debian-12-standard_12.12-1_amd64.tar.zst \
-  --hostname ollama-lxc \
-  --cores 4 \
-  --memory 10240 \
-  --swap 2048 \
-  --storage local-lvm \
-  --rootfs local-lvm:35 \
-  --net0 name=eth0,bridge=vmbr0,ip=dhcp \
-  --features nesting=1 \
-  --unprivileged 1 \
-  --onboot 1
-```
-
-We are going to create an "isolated space" to install pyATS without affecting the VM's base system.
-
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/PlantillaLinux-Optimizada-LXC-paraIA/scripts/1lxccreator.sh)"
 ```
