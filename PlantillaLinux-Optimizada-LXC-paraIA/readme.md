@@ -28,8 +28,7 @@ Instalacion automatizada de OS optimizado para correr OLLAMA. En un PC Core I5 6
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
 ```
-
-
+Ultimo:
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/PlantillaLinux-Optimizada-LXC-paraIA/scripts/1lxccreator1.sh)"
