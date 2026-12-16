@@ -15,6 +15,40 @@ if ! command -v pct &> /dev/null || ! command -v pveam &> /dev/null; then
     exit 1
 fi
 
+# Convert dotted subnet mask (e.g. 255.255.255.0) to CIDR prefix (e.g. 24), or pass through numeric CIDR
+mask_to_cidr() {
+    local input="$1"
+    input="${input#/}"
+
+    if [[ "$input" =~ ^[0-9]+$ ]] && [ "$input" -ge 1 ] && [ "$input" -le 32 ]; then
+        echo "$input"
+        return 0
+    fi
+
+    if [[ "$input" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+        local cidr=0
+        IFS='.' read -r o1 o2 o3 o4 <<< "$input"
+        for octet in "$o1" "$o2" "$o3" "$o4"; do
+            case "$octet" in
+                255) cidr=$((cidr + 8)) ;;
+                254) cidr=$((cidr + 7)) ;;
+                252) cidr=$((cidr + 6)) ;;
+                248) cidr=$((cidr + 5)) ;;
+                240) cidr=$((cidr + 4)) ;;
+                224) cidr=$((cidr + 3)) ;;
+                192) cidr=$((cidr + 2)) ;;
+                128) cidr=$((cidr + 1)) ;;
+                0)   cidr=$((cidr + 0)) ;;
+                *)   return 1 ;;
+            esac
+        done
+        echo "$cidr"
+        return 0
+    fi
+
+    return 1
+}
+
 echo "=================================================================="
 echo "   Proxmox LXC Interactive Provisioner (${TEMPLATE_NAME})"
 echo "=================================================================="
@@ -45,6 +79,12 @@ NEXT_CTID=$(pvesh get /cluster/nextid 2>/dev/null || echo "202")
 AVAILABLE_STORAGES=$(pvesm status -content rootdir 2>/dev/null | awk 'NR>1 {print $1}')
 DEFAULT_STORAGE=$(echo "$AVAILABLE_STORAGES" | grep -E '^local-lvm$' || echo "$AVAILABLE_STORAGES" | head -n1)
 DEFAULT_STORAGE=${DEFAULT_STORAGE:-local-lvm}
+
+# Detect host default gateway and DNS as helpful defaults for static IP
+HOST_GW=$(ip -4 route show default 2>/dev/null | awk '{print $3}' | head -n1)
+HOST_GW=${HOST_GW:-192.168.1.1}
+HOST_DNS=$(awk '/^nameserver/ {print $2}' /etc/resolv.conf 2>/dev/null | head -n1)
+HOST_DNS=${HOST_DNS:-1.1.1.1}
 
 echo ""
 echo "=================================================================="
@@ -84,7 +124,66 @@ CT_STORAGE=${CT_STORAGE:-$DEFAULT_STORAGE}
 read -r -p "Enter Root Disk Size in GB [35]: " CT_DISK
 CT_DISK=${CT_DISK:-35}
 
-# 4. Prompt for root password securely
+# 4. Network configuration: DHCP or Static IP
+echo ""
+NET_MODE="dhcp"
+STATIC_IP=""
+STATIC_MASK=""
+STATIC_CIDR=""
+STATIC_GW=""
+STATIC_DNS=""
+
+while true; do
+    read -r -p "Use DHCP or Static IP? [dhcp/static] [dhcp]: " net_choice
+    net_choice="${net_choice,,}"
+    net_choice="${net_choice:-dhcp}"
+
+    if [[ "$net_choice" == "dhcp" || "$net_choice" == "d" ]]; then
+        NET_MODE="dhcp"
+        break
+    elif [[ "$net_choice" == "static" || "$net_choice" == "s" || "$net_choice" == "ip" ]]; then
+        NET_MODE="static"
+        while true; do
+            read -r -p "Enter Static IPv4 Address (e.g. 192.168.1.50): " STATIC_IP
+            if [[ "$STATIC_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+                break
+            fi
+            echo "⚠️ Invalid IPv4 address format. Please try again."
+        done
+
+        while true; do
+            read -r -p "Enter Subnet Mask or CIDR prefix (e.g. 255.255.255.0 or 24) [24]: " STATIC_MASK
+            STATIC_MASK=${STATIC_MASK:-24}
+            if STATIC_CIDR=$(mask_to_cidr "$STATIC_MASK"); then
+                break
+            fi
+            echo "⚠️ Invalid subnet mask or CIDR prefix. Please try again."
+        done
+
+        while true; do
+            read -r -p "Enter Default Gateway [${HOST_GW}]: " STATIC_GW
+            STATIC_GW=${STATIC_GW:-$HOST_GW}
+            if [[ "$STATIC_GW" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+                break
+            fi
+            echo "⚠️ Invalid gateway IPv4 address. Please try again."
+        done
+
+        while true; do
+            read -r -p "Enter DNS Server [${HOST_DNS}]: " STATIC_DNS
+            STATIC_DNS=${STATIC_DNS:-$HOST_DNS}
+            if [[ "$STATIC_DNS" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+                break
+            fi
+            echo "⚠️ Invalid DNS IPv4 address. Please try again."
+        done
+        break
+    else
+        echo "⚠️ Please enter 'dhcp' or 'static'."
+    fi
+done
+
+# 5. Prompt for root password securely
 echo ""
 while true; do
     read -r -s -p "Enter root password for the new LXC container: " CT_PASSWORD
@@ -102,7 +201,16 @@ while true; do
     fi
 done
 
-# 5. Summary & confirmation
+# Build network and DNS arguments for pct create
+if [ "$NET_MODE" = "dhcp" ]; then
+    NET_SUMMARY="eth0 (bridge=vmbr0, DHCP)"
+    PCT_NET_ARGS=(--net0 "name=eth0,bridge=vmbr0,ip=dhcp")
+else
+    NET_SUMMARY="eth0 (bridge=vmbr0, Static: ${STATIC_IP}/${STATIC_CIDR}, GW: ${STATIC_GW}, DNS: ${STATIC_DNS})"
+    PCT_NET_ARGS=(--net0 "name=eth0,bridge=vmbr0,ip=${STATIC_IP}/${STATIC_CIDR},gw=${STATIC_GW}" --nameserver "$STATIC_DNS")
+fi
+
+# 6. Summary & confirmation
 echo ""
 echo "=================================================================="
 echo "   LXC Configuration Summary"
@@ -113,7 +221,7 @@ echo " • Template     : ${TEMPLATE_STORAGE}:vztmpl/${TEMPLATE_NAME}"
 echo " • CPU Cores    : ${CT_CORES}"
 echo " • RAM / Swap   : ${CT_MEMORY} MB / ${CT_SWAP} MB"
 echo " • Storage      : ${CT_STORAGE} (${CT_DISK} GB)"
-echo " • Network      : eth0 (bridge=vmbr0, DHCP)"
+echo " • Network      : ${NET_SUMMARY}"
 echo " • Features     : nesting=1, unprivileged=1, onboot=1"
 echo "=================================================================="
 read -r -p "Proceed with LXC creation? [Y/n]: " CONFIRM
@@ -124,7 +232,7 @@ if [[ "$CONFIRM" == "n" || "$CONFIRM" == "no" ]]; then
     exit 0
 fi
 
-# 6. Create and start the LXC container
+# 7. Create and start the LXC container
 echo ">>> Creating LXC container ${CTID} (${CT_HOSTNAME})..."
 pct create "$CTID" "${TEMPLATE_STORAGE}:vztmpl/${TEMPLATE_NAME}" \
   --hostname "$CT_HOSTNAME" \
@@ -133,7 +241,7 @@ pct create "$CTID" "${TEMPLATE_STORAGE}:vztmpl/${TEMPLATE_NAME}" \
   --swap "$CT_SWAP" \
   --storage "$CT_STORAGE" \
   --rootfs "${CT_STORAGE}:${CT_DISK}" \
-  --net0 name=eth0,bridge=vmbr0,ip=dhcp \
+  "${PCT_NET_ARGS[@]}" \
   --features nesting=1 \
   --unprivileged 1 \
   --onboot 1 \
@@ -142,6 +250,31 @@ pct create "$CTID" "${TEMPLATE_STORAGE}:vztmpl/${TEMPLATE_NAME}" \
 echo ">>> Starting LXC container ${CTID}..."
 pct start "$CTID"
 
+# 8. Resolve container IP address (DHCP or Static)
+echo ">>> Waiting for LXC container ${CTID} IPv4 address..."
+CT_IP=""
+if [ "$NET_MODE" = "static" ]; then
+    CT_IP="$STATIC_IP"
+    for _ in {1..15}; do
+        DETECTED_IP=$(pct exec "$CTID" -- sh -c "hostname -I 2>/dev/null | awk '{print \$1}'" 2>/dev/null || true)
+        if [ -n "$DETECTED_IP" ]; then
+            CT_IP="$DETECTED_IP"
+            break
+        fi
+        sleep 1
+    done
+else
+    for _ in {1..30}; do
+        DETECTED_IP=$(pct exec "$CTID" -- sh -c "hostname -I 2>/dev/null | awk '{print \$1}'" 2>/dev/null || true)
+        if [ -n "$DETECTED_IP" ]; then
+            CT_IP="$DETECTED_IP"
+            break
+        fi
+        sleep 1
+    done
+fi
+
 echo ""
 echo "✅ LXC container ${CTID} (${CT_HOSTNAME}) created and started successfully!"
-echo "   You can enter it immediately with: pct enter ${CTID}"
+echo "   Detected IP Address : ${CT_IP:-unavailable}"
+echo "   Enter container via : pct enter ${CTID}"
