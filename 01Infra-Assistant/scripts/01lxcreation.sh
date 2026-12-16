@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-TEMPLATE_NAME="debian-12-standard_12.12-1_amd64.tar.zst"
 TEMPLATE_STORAGE="local"
+DEBIAN_TEMPLATE_EXACT="debian-12-standard_12.12-1_amd64.tar.zst"
 
 # Ensure the script is run as root on the Proxmox host
 if [ "$(id -u)" -ne 0 ]; then
@@ -50,25 +50,75 @@ mask_to_cidr() {
 }
 
 echo "=================================================================="
-echo "   Proxmox LXC Interactive Provisioner (${TEMPLATE_NAME})"
+echo "   Proxmox LXC Interactive Provisioner for Ollama"
 echo "=================================================================="
-echo ">>> This script will update the Proxmox template catalog, download"
-echo "    '${TEMPLATE_NAME}', detect your host hardware resources, and"
-echo "    create an optimized unprivileged Debian 12 LXC container."
+echo ">>> This script will update the Proxmox template catalog, let you"
+echo "    choose a lightweight Debian 12 or Ubuntu 24.04 template, detect"
+echo "    your host resources, create an LXC container, and configure"
+echo "    an SSH-enabled user."
 echo ""
 
-# 1. Update template catalog and download Debian 12 template
+# 1. Update Proxmox appliance template catalog
 echo ">>> Updating Proxmox appliance template catalog..."
 pveam update
 
-if pveam list "$TEMPLATE_STORAGE" | grep -q "$TEMPLATE_NAME"; then
+# 2. Ask user which lightweight OS template to use for Ollama
+echo ""
+echo "Select lightweight OS template for Ollama:"
+echo "  1) Debian 12 (${DEBIAN_TEMPLATE_EXACT})"
+echo "  2) Ubuntu 24.04 (lightweight template from Proxmox catalog)"
+echo ""
+
+TEMPLATE_NAME=""
+OS_LABEL=""
+
+while true; do
+    read -r -p "Choose OS template [1/2] [1]: " os_choice
+    os_choice="${os_choice:-1}"
+
+    case "$os_choice" in
+        1|debian|debian12|"1)")
+            OS_LABEL="Debian 12"
+            if pveam available | awk '{print $2}' | grep -qx "$DEBIAN_TEMPLATE_EXACT"; then
+                TEMPLATE_NAME="$DEBIAN_TEMPLATE_EXACT"
+            else
+                TEMPLATE_NAME=$(pveam available | awk '{print $2}' | grep -E '^debian-12-standard_.*_amd64\.tar\.(zst|xz|gz)$' | sort -V | tail -n1)
+            fi
+            if [ -z "$TEMPLATE_NAME" ]; then
+                echo "❌ Could not find a Debian 12 standard template in the catalog."
+                exit 1
+            fi
+            break
+            ;;
+        2|ubuntu|ubuntu24|ubuntu24.04|"2)")
+            OS_LABEL="Ubuntu 24.04"
+            # Prefer standard/minimal lightweight Ubuntu 24.04 templates over heavier desktop/cloud variants
+            TEMPLATE_NAME=$(pveam available | awk '{print $2}' | grep -E '^ubuntu-24\.04-(standard|minimal)_.*_amd64\.tar\.(zst|xz|gz)$' | sort -V | tail -n1)
+            if [ -z "$TEMPLATE_NAME" ]; then
+                TEMPLATE_NAME=$(pveam available | awk '{print $2}' | grep -E '^ubuntu-24\.04-.*_amd64\.tar\.(zst|xz|gz)$' | sort -V | tail -n1)
+            fi
+            if [ -z "$TEMPLATE_NAME" ]; then
+                echo "❌ Could not find an Ubuntu 24.04 template in the Proxmox catalog."
+                exit 1
+            fi
+            break
+            ;;
+        *)
+            echo "⚠️ Please enter 1 for Debian 12 or 2 for Ubuntu 24.04."
+            ;;
+    esac
+done
+
+echo ">>> Selected OS: ${OS_LABEL} (${TEMPLATE_NAME})"
+
+if pveam list "$TEMPLATE_STORAGE" | awk '{print $1}' | grep -q "$TEMPLATE_NAME"; then
     echo ">>> Template '${TEMPLATE_NAME}' is already downloaded in '${TEMPLATE_STORAGE}'."
 else
     echo ">>> Downloading '${TEMPLATE_NAME}' to '${TEMPLATE_STORAGE}'..."
     pveam download "$TEMPLATE_STORAGE" "$TEMPLATE_NAME"
 fi
 
-# 2. Detect host hardware & storage resources
+# 3. Detect host hardware & storage resources
 TOTAL_CORES=$(nproc)
 TOTAL_RAM_MB=$(free -m | awk '/^Mem:/ {print $2}')
 AVAIL_RAM_MB=$(free -m | awk '/^Mem:/ {print $7}')
@@ -97,7 +147,7 @@ pvesm status -content rootdir 2>/dev/null | awk 'NR==1 {printf "     %-15s %-10s
 echo "=================================================================="
 echo ""
 
-# 3. Interactive prompts for LXC configuration
+# 4. Interactive prompts for LXC configuration
 read -r -p "Enter LXC Container ID [${NEXT_CTID}]: " CTID
 CTID=${CTID:-$NEXT_CTID}
 
@@ -124,7 +174,7 @@ CT_STORAGE=${CT_STORAGE:-$DEFAULT_STORAGE}
 read -r -p "Enter Root Disk Size in GB [35]: " CT_DISK
 CT_DISK=${CT_DISK:-35}
 
-# 4. Network configuration: DHCP or Static IP
+# 5. Network configuration: DHCP or Static IP
 echo ""
 NET_MODE="dhcp"
 STATIC_IP=""
@@ -183,18 +233,27 @@ while true; do
     fi
 done
 
-# 5. Prompt for root password securely
+# 6. SSH user & password configuration
 echo ""
 while true; do
-    read -r -s -p "Enter root password for the new LXC container: " CT_PASSWORD
+    read -r -p "Enter SSH username to create (lowercase letters/digits/underscore/hyphen) [ollama]: " SSH_USER
+    SSH_USER=${SSH_USER:-ollama}
+    if [[ "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] && [ "$SSH_USER" != "root" ]; then
+        break
+    fi
+    echo "⚠️ Invalid username. Use a valid non-root Linux username (e.g. ollama)."
+done
+
+while true; do
+    read -r -s -p "Enter password for SSH user '${SSH_USER}': " SSH_PASSWORD
     echo ""
-    if [ -z "$CT_PASSWORD" ]; then
+    if [ -z "$SSH_PASSWORD" ]; then
         echo "⚠️ Password cannot be empty. Please try again."
         continue
     fi
-    read -r -s -p "Confirm root password: " CT_PASSWORD_CONFIRM
+    read -r -s -p "Confirm password for '${SSH_USER}': " SSH_PASSWORD_CONFIRM
     echo ""
-    if [ "$CT_PASSWORD" != "$CT_PASSWORD_CONFIRM" ]; then
+    if [ "$SSH_PASSWORD" != "$SSH_PASSWORD_CONFIRM" ]; then
         echo "⚠️ Passwords do not match. Please try again."
     else
         break
@@ -210,18 +269,19 @@ else
     PCT_NET_ARGS=(--net0 "name=eth0,bridge=vmbr0,ip=${STATIC_IP}/${STATIC_CIDR},gw=${STATIC_GW}" --nameserver "$STATIC_DNS")
 fi
 
-# 6. Summary & confirmation
+# 7. Summary & confirmation
 echo ""
 echo "=================================================================="
 echo "   LXC Configuration Summary"
 echo "=================================================================="
 echo " • Container ID : ${CTID}"
 echo " • Hostname     : ${CT_HOSTNAME}"
-echo " • Template     : ${TEMPLATE_STORAGE}:vztmpl/${TEMPLATE_NAME}"
+echo " • OS / Template: ${OS_LABEL} (${TEMPLATE_STORAGE}:vztmpl/${TEMPLATE_NAME})"
 echo " • CPU Cores    : ${CT_CORES}"
 echo " • RAM / Swap   : ${CT_MEMORY} MB / ${CT_SWAP} MB"
 echo " • Storage      : ${CT_STORAGE} (${CT_DISK} GB)"
 echo " • Network      : ${NET_SUMMARY}"
+echo " • SSH User     : ${SSH_USER} (sudo enabled, SSH password auth enabled)"
 echo " • Features     : nesting=1, unprivileged=1, onboot=1"
 echo "=================================================================="
 read -r -p "Proceed with LXC creation? [Y/n]: " CONFIRM
@@ -232,49 +292,70 @@ if [[ "$CONFIRM" == "n" || "$CONFIRM" == "no" ]]; then
     exit 0
 fi
 
-# 7. Create and start the LXC container
+# 8. Create and start the LXC container
 echo ">>> Creating LXC container ${CTID} (${CT_HOSTNAME})..."
-pct create "$CTID" "${TEMPLATE_STORAGE}:vztmpl/${TEMPLATE_NAME}" \
-  --hostname "$CT_HOSTNAME" \
-  --cores "$CT_CORES" \
-  --memory "$CT_MEMORY" \
-  --swap "$CT_SWAP" \
-  --storage "$CT_STORAGE" \
-  --rootfs "${CT_STORAGE}:${CT_DISK}" \
-  "${PCT_NET_ARGS[@]}" \
-  --features nesting=1 \
-  --unprivileged 1 \
-  --onboot 1 \
-  --password "$CT_PASSWORD"
+pct create "$CTID" "${TEMPLATE_STORAGE}:vztmpl/${TEMPLATE_NAME}"   --hostname "$CT_HOSTNAME"   --cores "$CT_CORES"   --memory "$CT_MEMORY"   --swap "$CT_SWAP"   --storage "$CT_STORAGE"   --rootfs "${CT_STORAGE}:${CT_DISK}"   "${PCT_NET_ARGS[@]}"   --features nesting=1   --unprivileged 1   --onboot 1
 
 echo ">>> Starting LXC container ${CTID}..."
 pct start "$CTID"
 
-# 8. Resolve container IP address (DHCP or Static)
+# 9. Resolve container IP address (DHCP or Static)
 echo ">>> Waiting for LXC container ${CTID} IPv4 address..."
 CT_IP=""
+MAX_WAIT=30
 if [ "$NET_MODE" = "static" ]; then
     CT_IP="$STATIC_IP"
-    for _ in {1..15}; do
-        DETECTED_IP=$(pct exec "$CTID" -- sh -c "hostname -I 2>/dev/null | awk '{print \$1}'" 2>/dev/null || true)
-        if [ -n "$DETECTED_IP" ]; then
-            CT_IP="$DETECTED_IP"
-            break
-        fi
-        sleep 1
-    done
-else
-    for _ in {1..30}; do
-        DETECTED_IP=$(pct exec "$CTID" -- sh -c "hostname -I 2>/dev/null | awk '{print \$1}'" 2>/dev/null || true)
-        if [ -n "$DETECTED_IP" ]; then
-            CT_IP="$DETECTED_IP"
-            break
-        fi
-        sleep 1
-    done
+    MAX_WAIT=15
 fi
 
+for _ in $(seq 1 "$MAX_WAIT"); do
+    DETECTED_IP=$(pct exec "$CTID" -- sh -c "hostname -I 2>/dev/null | awk '{print \$1}'" 2>/dev/null || true)
+    if [ -n "$DETECTED_IP" ]; then
+        CT_IP="$DETECTED_IP"
+        break
+    fi
+    sleep 1
+done
+
+# 10. Install OpenSSH server, create user with sudo, and enable SSH password authentication
+echo ">>> Configuring SSH access and user '${SSH_USER}' inside LXC ${CTID}..."
+pct exec "$CTID" -- env SSH_USER="$SSH_USER" SSH_PASSWORD="$SSH_PASSWORD" bash -euo pipefail <<'EOF'
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y --no-install-recommends openssh-server sudo ca-certificates curl
+
+if ! id "$SSH_USER" >/dev/null 2>&1; then
+    useradd -m -s /bin/bash "$SSH_USER"
+fi
+
+echo "${SSH_USER}:${SSH_PASSWORD}" | chpasswd
+usermod -aG sudo "$SSH_USER"
+
+mkdir -p /etc/ssh/sshd_config.d
+cat <<SSHCONF > /etc/ssh/sshd_config.d/99-lxc-ssh-user.conf
+PasswordAuthentication yes
+PermitRootLogin no
+AllowUsers ${SSH_USER}
+SSHCONF
+
+if [ -f /etc/ssh/sshd_config ]; then
+    sed -i 's/^#\?PasswordAuthentication .*/PasswordAuthentication yes/' /etc/ssh/sshd_config
+fi
+
+mkdir -p /run/sshd
+systemctl enable ssh 2>/dev/null || systemctl enable sshd 2>/dev/null || true
+systemctl restart ssh 2>/dev/null || systemctl restart sshd 2>/dev/null || service ssh restart 2>/dev/null || true
+EOF
+
 echo ""
-echo "✅ LXC container ${CTID} (${CT_HOSTNAME}) created and started successfully!"
+echo "✅ LXC container ${CTID} (${CT_HOSTNAME}) is ready!"
+echo "   OS / Template       : ${OS_LABEL} (${TEMPLATE_NAME})"
 echo "   Detected IP Address : ${CT_IP:-unavailable}"
-echo "   Enter container via : pct enter ${CTID}"
+echo "   SSH User            : ${SSH_USER}"
+if [ -n "$CT_IP" ]; then
+    echo "   Connect via SSH     : ssh ${SSH_USER}@${CT_IP}"
+else
+    echo "   Connect via SSH     : ssh ${SSH_USER}@<LXC_IP>"
+fi
+echo "   Local console       : pct enter ${CTID}"
+
