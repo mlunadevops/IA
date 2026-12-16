@@ -80,15 +80,17 @@ Ollama
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
 ```
 
-
-
-
 ![Instalar Ollama](images/ollama.svg)
 
 **3.1) Instalar Ollama:**
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama.sh)"
+```
+**ULTIMO:**
+
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama1.sh)"
 ```
 Opcional desinstalar ollama:
 
