@@ -63,6 +63,7 @@ bash -c "$(curl -fsSL https://github.com/mlunadevops/Relaciones/blob/main/Planti
 ```
 
 
+
 **1.1)** Instalar OLLAMA:
 
 ```text
