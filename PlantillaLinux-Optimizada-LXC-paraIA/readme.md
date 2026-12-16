@@ -59,7 +59,7 @@ pct create 202 local:vztmpl/debian-12-standard_12.12-1_amd64.tar.zst \
 We are going to create an "isolated space" to install pyATS without affecting the VM's base system.
 
 ```text
-bash -c "$(curl -fsSL https://github.com/mlunadevops/IA/blob/main/PlantillaLinux-Optimizada-LXC-paraIA/scripts/1lxccreator.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/PlantillaLinux-Optimizada-LXC-paraIA/scripts/1lxccreator.sh)"
 ```
 
 
