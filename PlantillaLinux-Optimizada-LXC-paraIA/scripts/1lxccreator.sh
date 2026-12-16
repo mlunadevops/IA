@@ -294,17 +294,7 @@ fi
 
 # 8. Create and start the LXC container
 echo ">>> Creating LXC container ${CTID} (${CT_HOSTNAME})..."
-pct create "$CTID" "${TEMPLATE_STORAGE}:vztmpl/${TEMPLATE_NAME}" \
-  --hostname "$CT_HOSTNAME" \
-  --cores "$CT_CORES" \
-  --memory "$CT_MEMORY" \
-  --swap "$CT_SWAP" \
-  --storage "$CT_STORAGE" \
-  --rootfs "${CT_STORAGE}:${CT_DISK}" \
-  "${PCT_NET_ARGS[@]}" \
-  --features nesting=1 \
-  --unprivileged 1 \
-  --onboot 1
+pct create "$CTID" "${TEMPLATE_STORAGE}:vztmpl/${TEMPLATE_NAME}"   --hostname "$CT_HOSTNAME"   --cores "$CT_CORES"   --memory "$CT_MEMORY"   --swap "$CT_SWAP"   --storage "$CT_STORAGE"   --rootfs "${CT_STORAGE}:${CT_DISK}"   "${PCT_NET_ARGS[@]}"   --features nesting=1   --unprivileged 1   --onboot 1
 
 echo ">>> Starting LXC container ${CTID}..."
 pct start "$CTID"
@@ -368,3 +358,4 @@ else
     echo "   Connect via SSH     : ssh ${SSH_USER}@<LXC_IP>"
 fi
 echo "   Local console       : pct enter ${CTID}"
+
