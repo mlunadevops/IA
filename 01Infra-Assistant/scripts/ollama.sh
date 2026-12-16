@@ -1,12 +1,25 @@
+
 #!/usr/bin/env bash
 set -euo pipefail
 
 echo ">>> Installing/verifying prerequisites and Ollama..."
 
-# Ensure curl and ca-certificates are present on minimal distros (like Debian LXC)
-if ! command -v curl &> /dev/null || [ ! -d /etc/ssl/certs ]; then
+# Ensure curl, ca-certificates, and zstd are present on minimal distros (like Debian LXC)
+MISSING_PKGS=()
+if ! command -v curl &> /dev/null; then
+    MISSING_PKGS+=(curl)
+fi
+if [ ! -d /etc/ssl/certs ]; then
+    MISSING_PKGS+=(ca-certificates)
+fi
+if ! command -v zstd &> /dev/null; then
+    MISSING_PKGS+=(zstd)
+fi
+
+if [ "${#MISSING_PKGS[@]}" -gt 0 ]; then
     if command -v apt-get &> /dev/null; then
-        sudo apt-get update -y && sudo apt-get install -y curl ca-certificates
+        echo ">>> Installing missing prerequisites: ${MISSING_PKGS[*]}..."
+        sudo apt-get update -y && sudo apt-get install -y "${MISSING_PKGS[@]}"
     fi
 fi
 
