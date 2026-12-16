@@ -74,6 +74,12 @@ Ollama
 
 ## 3. INSTALAR OLLAMA:
 
+**3.2) Instalar LXC:**
+
+```text
+
+```
+
 
 
 ![Instalar Ollama](images/ollama.svg)
