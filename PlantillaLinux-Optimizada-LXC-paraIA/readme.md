@@ -34,36 +34,3 @@ Ultimo:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/PlantillaLinux-Optimizada-LXC-paraIA/scripts/1lxccreator1.sh)"
 ```
 
-**1.1)** Instalar OLLAMA:
-
-```text
-bash -c "$(curl -fsSL https://github.com/mlunadevops/Relaciones/blob/main/PlantillaLinux-Optimizada-LXC-paraIA/scripts/ollamainstall.sh)"
-```
-
-
-
-
-**1.2) Enter the virtual environment:**
-
-```text
-cd csr1kv
-```
-
-**Part 3:** Use the pyATS Testing Library
-
-**3.1) Install pyATS**
-
-Inside the virtual environment (make sure you see (csr1kv) in your terminal), run:
-
-```text
-pip3 install pyats[full]
-```
-
-
-**3.2) Verify the installation**
-
-Verify that it was installed correctly by running:
-
-```text
-pyats --help
-```
