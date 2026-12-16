@@ -26,7 +26,7 @@ Instalacion automatizada de OS optimizado para correr OLLAMA. En un PC Core I5 6
 **3.1)** En Proxmox, crea un contenedor LXC, eligiendo la plantilla Debian 12 o Ubuntu 24.04.
 
 ```text
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/PlantillaLinux-Optimizada-LXC-paraIA/scripts/1lxccreator.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
 ```
 
 
