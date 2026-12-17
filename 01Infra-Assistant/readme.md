@@ -121,6 +121,13 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/modelinstall.sh)"
 ```
 
+Entremar el **modelo**:
+
+```text
+
+```
+
+
 ## 5. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
 
 ![Entorno Vritual](images/environment.svg)
