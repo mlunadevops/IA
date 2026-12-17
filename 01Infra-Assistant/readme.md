@@ -126,7 +126,9 @@ Entrenar el **modelo**:
 -   **Google Colab:** Hasta 12 horas, por sesion.
 -   **Kaggle:** 30  horas semanales.
 
-**Publicar el SLM**
+**Publicar el SLM:**
+
+Vamos a publicar el SLM en la **red local**.
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/start_vm_engine.sh)"
