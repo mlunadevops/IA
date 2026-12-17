@@ -9,7 +9,10 @@
 https://huggingface.co/
 
 
-¡Adiós al código! Entrena modelos de IA profesionales con Unsloth Studio
+¡Adiós al código! Entrena modelos de IA profesionales con Unsloth Studio:
+
+https://unsloth.ai/docs/desktop
+
 
 ## CONTENIDOS (PROMPT POR CADA SEMANA):
 
