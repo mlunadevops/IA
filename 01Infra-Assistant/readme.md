@@ -125,9 +125,6 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 ```text
 ./start_vm_engine.sh ollama llama3.2:8b
 ```
-
-
-
 Entrenar el **modelo**:
 
 -   **Google Colab:** Hasta 12 horas, por sesion.
