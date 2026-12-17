@@ -151,7 +151,7 @@ https://github.com/unslothai/notebooks
 
 ## 5. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
 
-![Entorno Vritual](images/environment.svg)
+![Entorno Vritual](images1/environment.svg)
 
 
 **Un entorno virtual:** es una carpeta aislada **(sandbox de dependencias, no un sandbox de seguridad)**,  que contiene:
