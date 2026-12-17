@@ -121,7 +121,10 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/modelinstall.sh)"
 ```
 
-Entremar el **modelo**:
+Entrenar el **modelo**:
+
+-   **Google Colab:** Hasta 12 horas, por sesion.
+-   **Kaggle:** 30  horas semanales.
 
 ```text
 
