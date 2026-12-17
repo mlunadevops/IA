@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+TMP_MODELFILE=""
+cleanup() {
+    if [ -n "${TMP_MODELFILE:-}" ] && [ -f "$TMP_MODELFILE" ]; then
+        rm -f "$TMP_MODELFILE"
+    fi
+}
+trap cleanup EXIT INT TERM
+
 echo ">>> Checking that Ollama is available..."
 if ! command -v ollama &> /dev/null; then
     echo "❌ Ollama is not installed. Please run your Ollama install script first."
@@ -19,7 +27,7 @@ fi
 echo ""
 echo ">>> Detecting hardware..."
 
-CPU_MODEL=$(awk -F': ' '/model name/{gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}' /proc/cpuinfo 2>/dev/null || echo "Unknown")
+CPU_MODEL=$(awk -F': ' '/model name/{gsub(/^[ \t]+\vert{}[ \t]+$/, "", $2); print $2; exit}' /proc/cpuinfo 2>/dev/null || echo "Unknown")
 CPU_CORES=$(nproc 2>/dev/null || echo "?")
 CPU_ARCH=$(uname -m 2>/dev/null || echo "unknown")
 
@@ -45,6 +53,9 @@ else
     AVAIL_RAM_MB=0
 fi
 
+RAM_MB=${RAM_MB:-0}
+AVAIL_RAM_MB=${AVAIL_RAM_MB:-0}
+
 RAM_GB=$(awk -v mb="$RAM_MB" 'BEGIN{printf "%.1f", mb/1024}')
 AVAIL_RAM_GB=$(awk -v mb="$AVAIL_RAM_MB" 'BEGIN{printf "%.1f", mb/1024}')
 
@@ -59,7 +70,8 @@ else
     OLLAMA_DIR="/"
 fi
 
-DISK_AVAIL_GB=$(df -BG "$OLLAMA_DIR" 2>/dev/null | awk 'NR==2{gsub("G",""); print $4}' || echo "0")
+DISK_AVAIL_GB=$(df -BG "$OLLAMA_DIR" 2>/dev/null | awk 'NR==2{gsub(/[^0-9]/,"",$4); print $4}' || echo "0")
+DISK_AVAIL_GB=${DISK_AVAIL_GB:-0}
 
 echo ""
 echo "╭─────────────────┬────────────────────────────────────────────────────╮"
@@ -111,7 +123,7 @@ echo "   Best fit for this machine: ${RECOMMENDED_TAGS[*]}"
 echo ""
 
 # ---------------------------------------------------------------
-# Whitelist of 3B–4B SLMs with official Unsloth fine-tuning support
+# Whitelist of 3B–7B models with official Unsloth fine-tuning support
 # Format: "tag|Name|SizeGB|Unsloth_Repo|Description"
 # ---------------------------------------------------------------
 declare -A MODELS=(
@@ -123,18 +135,19 @@ declare -A MODELS=(
     ["6"]="qwen3:4b|Qwen 3 4B|2.60|unsloth/Qwen3-4B-unsloth-bnb-4bit|Fast 4B reasoning & instruction model, supports /no_think"
     ["7"]="gemma3:4b|Google Gemma 3 4B|3.30|unsloth/gemma-3-4b-it-bnb-4bit|Strong multilingual & instruction following, great upgrade from 1B"
     ["8"]="gemma4:e4b|Google Gemma 4 E4B|4.80|unsloth/gemma-4-E4B-it-unsloth-bnb-4bit|Higher-capacity Gemma 4 multimodal/edge model (fits in 10GB RAM)"
+    ["9"]="qwen2.5:7b|Qwen 2.5 7B Instruct|4.70|unsloth/Qwen2.5-7B-Instruct-bnb-4bit|Stronger reasoning & CLI accuracy (heavier on CPU/10GB RAM)"
 )
 
-INSTALLED_MODELS=$(ollama list 2>/dev/null | awk 'NR>1 {print $1}' | sed 's/:latest$//' || true)
+INSTALLED_MODELS=$(ollama list 2>/dev/null | awk 'NR>1 {print $1}' \vert{} sed 's/:latest$//' || true)
 
-echo ">>> Available 3B–4B SLMs (Unsloth Fine-Tuning Compatible):"
+echo ">>> Available Models (Unsloth Fine-Tuning Compatible):"
 echo ""
-for key in $(printf '%s\n' "${!MODELS[@]}" | sort -n); do
+for key in $(printf '\%s\n' "${!MODELS[@]}" | sort -n); do
     IFS='|' read -r tag name size_gb unsloth_repo desc <<< "${MODELS[$key]}"
     norm_tag="${tag%:latest}"
 
     status=""
-    if echo "$INSTALLED_MODELS" | grep -qx "$norm_tag"; then
+    if echo "$INSTALLED_MODELS" \vert{} grep -qx "$norm_tag"; then
         status=" ✅ [INSTALLED]"
     fi
 
@@ -147,7 +160,7 @@ for key in $(printf '%s\n' "${!MODELS[@]}" | sort -n); do
     done
 
     printf "  [%2s] %s%s%s\n" "$key" "$name" "$rec_badge" "$status"
-    echo "       Ollama Tag   : $tag  |  Est. Size: ~${size_gb}GB"
+    echo "       Ollama Tag   : $tag  \vert{}  Est. Size: ~${size_gb}GB"
     echo "       Unsloth Repo : $unsloth_repo"
     echo "       Notes        : $desc"
     echo ""
@@ -160,7 +173,7 @@ while true; do
     read -rp "Enter the number of the model to download (0 to exit): " choice
     choice=$(echo "$choice" | xargs)
 
-    if [ "$choice" = "0" ] || [ -z "$choice" ]; then
+    if [ "$choice" = "0" ] \vert{}\vert{} [ -z "$choice" ]; then
         echo "Exiting."
         exit 0
     fi
@@ -179,15 +192,15 @@ min_disk_gb=$(awk -v g="$size_gb" 'BEGIN{printf "%d", g + 1}')
 # Check disk space before pulling
 if [[ "$DISK_AVAIL_GB" =~ ^[0-9]+$ ]] && [ "$DISK_AVAIL_GB" -lt "$min_disk_gb" ]; then
     echo ""
-    echo "❌ Insufficient disk space in $OLLAMA_DIR: ${DISK_AVAIL_GB} GB available (need at least ~${min_disk_gb} GB)."
+    echo "❌ Insufficient disk space in $OLLAMA_DIR:${DISK_AVAIL_GB} GB available (need at least ~${min_disk_gb} GB)."
     exit 1
 fi
 
 # Warn if hardware is tight for selected model
-if [ "$AVAIL_RAM_MB" -lt "$est_ram_mb" ] || [ "$AVX_LEVEL" -lt 2 ]; then
+if [ "$AVAIL_RAM_MB" -lt "$est_ram_mb" ] \vert{}\vert{} [ "$AVX_LEVEL" -lt 2 ]; then
     echo ""
     echo "⚠️  Warning: $name (~${size_gb}GB) may run slowly or leave tight RAM headroom on your current setup."
-    echo "   Available RAM: ${AVAIL_RAM_GB} GB | Vector support: ${CPU_SIMD}"
+    echo "   Available RAM: ${AVAIL_RAM_GB} GB \vert{} Vector support:${CPU_SIMD}"
     read -rp "   Do you still want to proceed? (y/N): " confirm
     if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
         echo "Download cancelled."
@@ -197,7 +210,10 @@ fi
 
 echo ""
 echo ">>> Downloading $name ($tag)..."
-ollama pull "$tag"
+if ! ollama pull "$tag"; then
+    echo "❌ Failed to pull model '$tag'. Verify network access or tag availability in Ollama."
+    exit 1
+fi
 
 # ---------------------------------------------------------------
 # Interactive Model Optimization Step (Modelfile Creation)
@@ -286,31 +302,13 @@ EOF
     echo "    Context     : $OPT_CTX tokens"
     echo "    Temperature : $OPT_TEMP"
     echo "    CPU Threads : $OPT_THREADS"
-    ollama create "$OPT_NAME" -f "$TMP_MODELFILE"
-    rm -f "$TMP_MODELFILE"
-
-    echo ""
-    echo "✅ Optimized model '$OPT_NAME' created successfully!"
-    ACTIVE_TAG="$OPT_NAME"
-else
-    ACTIVE_TAG="$tag"
-fi
-
-echo ""
-echo "==============================================================="
-echo "✅ Setup Complete!"
-echo "   Base Model   : $tag"
-if [ "$ACTIVE_TAG" != "$tag" ]; then
-    echo "   Tuned Model  : $ACTIVE_TAG"
-fi
-echo "   Run locally  : ollama run $ACTIVE_TAG"
-echo "   Unsloth Repo : "$unsloth_repo""
-if [[ "$tag" == qwen3* ]]; then
-    echo "   💡 Qwen3 Tip : Start prompts with /no_think for instant responses without long reasoning."
-fi
-echo "==============================================================="
-
-read -rp "Do you want to start an interactive session with $ACTIVE_TAG now? (y/N): " run_now
-if [[ "$run_now" =~ ^[Yy]$ ]]; then
-    exec ollama run "$ACTIVE_TAG"
-fi
+    if ollama create "$OPT_NAME" -f "$TMP_MODELFILE"; then
+        rm -f "$TMP_MODELFILE"
+        TMP_MODELFILE=""
+        echo ""
+        echo "✅ Optimized model '$OPT_NAME' created successfully!"
+        ACTIVE_TAG="$OPT_NAME"
+    else
+        echo ""
+        echo "❌ Failed to create optimized model '$OPT_NAME'. Falling back to base model '$tag'."
+        ACTIVE_TAG="$tag"
