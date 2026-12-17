@@ -74,7 +74,7 @@ Ollama
 
 ## 3. INSTALAR LXC:
 
-**3.2) Instalar LXC:**
+**3.1) Instalar LXC:**
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
