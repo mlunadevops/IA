@@ -25,6 +25,29 @@ print_vm_ips() {
   fi
 }
 
+get_primary_ip() {
+  local ips ip
+  ips="$(hostname -I 2>/dev/null || true)"
+  for ip in $ips; do
+    if [[ "$ip" != 172.17.* ]]; then
+      echo "$ip"
+      return 0
+    fi
+  done
+  echo "${ips%% *}"
+}
+
+print_endpoints() {
+  local port="$1"
+  local primary_ip
+  primary_ip="$(get_primary_ip)"
+  if [[ -n "$primary_ip" ]]; then
+    echo "Listo. Endpoint para Unsloth: http://${primary_ip}:${port}/v1"
+  else
+    echo "Listo. Endpoint para Unsloth: http://<IP_VM>:${port}/v1"
+  fi
+}
+
 verify_endpoint() {
   local target_ip="$1"
   local port="$2"
@@ -81,7 +104,7 @@ case "$ENGINE" in
       echo "Consejo: pasa un modelo como segundo argumento para descargarlo, ej.: ./start_vm_engine.sh ollama llama3.2:8b"
     fi
 
-    echo "Listo. Endpoint para Unsloth: http://<IP_VM>:${PORT}/v1"
+    print_endpoints "$PORT"
     ;;
 
   llamacpp|llama-server)
@@ -96,31 +119,8 @@ case "$ENGINE" in
     fi
 
     print_vm_ips
-get_primary_ip() {
-  local ips ip
-  ips="$(hostname -I 2>/dev/null || true)"
-  for ip in $ips; do
-    if [[ "$ip" != 172.17.* ]]; then
-      echo "$ip"
-      return 0
-    fi
-  done
-  echo "${ips%% *}"
-}
-
-print_endpoints() {
-  local port="$1"
-  local primary_ip
-  primary_ip="$(get_primary_ip)"
-  if [[ -n "$primary_ip" ]]; then
-    echo "Listo. Endpoint para Unsloth: http://${primary_ip}:${port}/v1"
-  else
-    echo "Listo. Endpoint para Unsloth: http://<IP_VM>:${port}/v1"
-  fi
-}
-    
     echo "Iniciando llama-server en ${HOST}:${PORT} ..."
-    echo "Endpoint para Unsloth: http://<IP_VM>:${PORT}/v1"
+    print_endpoints "$PORT"
 
     if [[ -f "$MODEL_ARG" ]]; then
       exec llama-server -m "$MODEL_ARG" --host "$HOST" --port "$PORT"
@@ -142,7 +142,7 @@ print_endpoints() {
 
     print_vm_ips
     echo "Iniciando vLLM en ${HOST}:${PORT} ..."
-    echo "Endpoint para Unsloth: http://<IP_VM>:${PORT}/v1"
+    print_endpoints "$PORT"
 
     exec vllm serve "$MODEL_ARG" --host "$HOST" --port "$PORT"
     ;;
