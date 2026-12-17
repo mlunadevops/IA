@@ -127,8 +127,9 @@ Entrenar el **modelo**:
 -   **Kaggle:** 30  horas semanales.
 
 ```text
-
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/start_vm_engine.sh)"
 ```
+
 
 
 ## 5. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
