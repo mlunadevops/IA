@@ -108,6 +108,12 @@ Ollama tune in Proxmox:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollamatune.sh)"
 ```
 
+Exponer Ollama en red local:
+
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/exponerollamaredlocal.sh)"
+```
+
 ## 4. DESCARGAR MODELO(SLM):
 
 **4.1) Descargar, correr modelo y ver modelos instalados:**
