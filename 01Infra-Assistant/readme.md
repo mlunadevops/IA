@@ -120,6 +120,13 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/modelinstall.sh)"
 ```
+ Publicar el modelo, este caso **(llama3.2:8b)**:
+
+```text
+./start_vm_engine.sh ollama llama3.2:8b
+```
+
+
 
 Entrenar el **modelo**:
 
