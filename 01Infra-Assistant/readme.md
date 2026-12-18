@@ -35,6 +35,9 @@ https://unsloth.ai/docs/desktop
 
 Modelos **Pre-entrenados**:
 
+[eduard76/team-leader-mistral-7b](https://huggingface.co/eduard76/team-leader-mistral-7b):
+
+
 
 ## 2. Topology and Architect:
 
