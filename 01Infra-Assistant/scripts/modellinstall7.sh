@@ -105,9 +105,12 @@ fi
 echo "✅ Hardware meets baseline for 3B–4B SLMs (x86_64 CPU, ≥ 6.0 GB RAM)."
 
 # ---------------------------------------------------------------
-# Dynamic hardware tier & recommendation engine (3B–8B Unsloth-ready)
+# Dynamic hardware tier & recommendation engine (3B–14B)
 # ---------------------------------------------------------------
-if [ "$AVX_LEVEL" -eq 2 ] && [ "$AVAIL_RAM_MB" -ge 6500 ]; then
+if [ "$AVX_LEVEL" -eq 2 ] && [ "$AVAIL_RAM_MB" -ge 14000 ]; then
+    HW_TIER="Tier A+ (AVX2 + ≥14GB Free RAM) — Ready for 14B tool-calling models (plus 3B–8B)"
+    RECOMMENDED_TAGS=("qwen2.5-coder:14b" "qwen3:14b" "qwen3:4b")
+elif [ "$AVX_LEVEL" -eq 2 ] && [ "$AVAIL_RAM_MB" -ge 6500 ]; then
     HW_TIER="Tier A (AVX2 + ≥6.5GB Free RAM) — Optimal for 3.8B–4B Unsloth models (and 7B–8B fits tightly)"
     RECOMMENDED_TAGS=("qwen3:4b" "gemma3:4b" "phi4-mini:3.8b")
 elif [ "$AVX_LEVEL" -eq 2 ] && [ "$AVAIL_RAM_MB" -ge 4500 ]; then
@@ -123,7 +126,7 @@ echo "   Best fit for this machine: ${RECOMMENDED_TAGS[*]}"
 echo ""
 
 # ---------------------------------------------------------------
-# Whitelist of 3B–8B models with official Unsloth fine-tuning support
+# Whitelist of 3B–14B models (Unsloth-ready SLMs + 14B agents)
 # Format: "tag|Name|SizeGB|Unsloth_Repo|Description"
 # ---------------------------------------------------------------
 declare -A MODELS=(
@@ -134,18 +137,21 @@ declare -A MODELS=(
     ["5"]="phi4-mini:3.8b|Microsoft Phi-4 Mini (3.8B)|2.50|unsloth/Phi-4-mini-instruct-bnb-4bit|Updated Phi mini architecture, high CLI & reasoning accuracy"
     ["6"]="qwen3:4b|Qwen 3 4B|2.60|unsloth/Qwen3-4B-unsloth-bnb-4bit|Fast 4B reasoning & instruction model, supports /no_think"
     ["7"]="gemma3:4b|Google Gemma 3 4B|3.30|unsloth/gemma-3-4b-it-bnb-4bit|Strong multilingual & instruction following, great upgrade from 1B"
-    ["8"]="gemma4:e4b|Google Gemma 4 E4B|4.80|unsloth/gemma-4-E4B-it-unsloth-bnb-4bit|Higher-capacity Gemma 4 multimodal/edge model (fits in 10GB RAM)"
+    ["8"]="gemma4:e4b|Google Gemma 4 E4B|4.80|unsloth/gemma-4-E4B-it-bnb-4bit|Higher-capacity Gemma 4 multimodal/edge model (fits in 10GB RAM)"
     ["9"]="qwen2.5:7b|Qwen 2.5 7B Instruct|4.70|unsloth/Qwen2.5-7B-Instruct-bnb-4bit|Stronger reasoning & CLI accuracy (heavier on CPU/10GB RAM)"
     ["10"]="qwen2.5-coder:7b|Qwen 2.5 Coder 7B|4.70|unsloth/Qwen2.5-Coder-7B-Instruct-bnb-4bit|Code, CLI, YAML/JSON & scripts specialist (FortiOS/Cisco IOS)"
     ["11"]="llama3.1:8b|Meta Llama 3.1 8B|4.90|unsloth/Meta-Llama-3.1-8B-Instruct-bnb-4bit|Strong instruction following & tool/function calling (JSON)"
     ["12"]="deepseek-r1:7b|DeepSeek R1 7B|4.70|unsloth/DeepSeek-R1-Distill-Qwen-7B-bnb-4bit|Step-by-step reasoning (BGP, IPsec VPN, complex troubleshooting)"
     ["13"]="qwen3:8b|Qwen 3 8B|5.20|unsloth/Qwen3-8B-unsloth-bnb-4bit|Newer hybrid Qwen reasoning/instruct model (supports /no_think)"
     ["14"]="mistral:7b|Mistral 7B|4.10|unsloth/mistral-7b-instruct-v0.3-bnb-4bit|Lighter 7B (~600MB less RAM), fast CPU inference & log summaries"
+    ["15"]="qwen2.5-coder:14b|Qwen 2.5 Coder 14B|9.00|N/A (Ollama library)|Top 14B for real device tool calling, CLI, Netmiko/Ansible & JSON schemas"
+    ["16"]="qwen3:14b|Qwen 3 14B|9.30|N/A (Ollama library)|Strong multi-step troubleshooting (OSPF/BGP/VRF) with tool support"
+    ["17"]="cogito:14b|Cogito 14B|9.00|N/A (Ollama library)|Alternative 14B with tool support & instruction adherence for diagnostics"
 )
 
 INSTALLED_MODELS=$(ollama list 2>/dev/null | awk 'NR>1 {print $1}' | sed 's/:latest$//' || true)
 
-echo ">>> Available Models (Unsloth Fine-Tuning Compatible):"
+echo ">>> Available Models (3B–8B Unsloth-ready + 14B Network Agents):"
 echo ""
 for key in $(printf '%s\n' "${!MODELS[@]}" | sort -n); do
     IFS='|' read -r tag name size_gb unsloth_repo desc <<< "${MODELS[$key]}"
@@ -250,7 +256,9 @@ if [[ "$opt_choice" =~ ^[Yy]$ ]]; then
     fi
 
     # Suggest default context window based on hardware tier
-    if [ "$AVX_LEVEL" -eq 2 ] && [ "$AVAIL_RAM_MB" -ge 6500 ]; then
+    if [ "$AVX_LEVEL" -eq 2 ] && [ "$AVAIL_RAM_MB" -ge 14000 ]; then
+        DEFAULT_CTX=8192
+    elif [ "$AVX_LEVEL" -eq 2 ] && [ "$AVAIL_RAM_MB" -ge 6500 ]; then
         DEFAULT_CTX=4096
     else
         DEFAULT_CTX=2048
