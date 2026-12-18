@@ -81,6 +81,30 @@ Python
 Ollama
 ```
 
+Saber los IA local compatibles con el PC:
+
+1) Instalar **Git:**
+
+```text
+apt update && apt install -y git
+git --version
+```
+
+2) Clonar **repositorio:**
+
+```text
+git clone https://github.com/AlexsJones/llmfit.git
+cd llmfit
+cargo build --release
+# binary is at target/release/llmfit
+```
+
+3) Correr **app:**
+
+```text
+llmfit          # interactive TUI: your hardware, every model, ranked
+```
+
 ## 3. INSTALAR LXC:
 
 **3.1) Instalar LXC:**
