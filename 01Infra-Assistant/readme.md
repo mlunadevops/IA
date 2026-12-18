@@ -31,6 +31,8 @@ https://unsloth.ai/docs/desktop
 
 [Hugging Face](https://huggingface.co/): **"GitHub de la IA"**— repo de modelos preentrenados, conjuntos de datos y aplicaciones. 
 
+[LM Studio](https://lmstudio.ai/): App descarga, gestiona y ejecutar LLM de forma local.
+
 ## 2. Topology and Architect:
 
 ```text
