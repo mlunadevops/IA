@@ -229,7 +229,7 @@ Si prefieres tener el control total en unas 30 líneas de código, puedes usar l
 1. Tu script busca tu pregunta en DuckDuckGo y extrae los 3 primeros fragmentos de texto de la web.
 2. Inyecta esos fragmentos automáticamente en el prompt de qwen3:14b (igual que hiciste con la tubería en el paso anterior, pero automatizado en vivo).
 
-![Instalar Ollama](images1/mcp.png)
+![Instalar Ollama](images/mcp.png)
 
 
 
