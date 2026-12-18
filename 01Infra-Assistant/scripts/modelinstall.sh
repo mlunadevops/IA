@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -230,11 +229,14 @@ echo "⚙️  OPTIONAL: CREATE A CUSTOM OPTIMIZED MODEL VARIANT"
 echo "---------------------------------------------------------------"
 echo "This creates a lightweight derivative profile on top of '$tag' without"
 echo "duplicating model weights on disk. You can tune:"
-echo "  • Model Name  : Custom Ollama tag for your tuned profile."
-echo "  • Temperature : Controls creativity vs. precision (0.1 = strict/CLI, 0.7 = creative)."
-echo "  • Context Size: Max memory window in tokens (lower = faster & uses less RAM)."
-echo "  • CPU Threads : Automatically tuned to your ${CPU_CORES}-core processor."
+echo "  • Model Name   : Custom Ollama tag for your tuned profile."
+echo "  • Temperature  : Controls creativity vs. precision (0.1 = strict/CLI, 0.7 = creative)."
+echo "  • Context Size : Max memory window in tokens (lower = faster & uses less RAM)."
+echo "  • CPU Threads  : Automatically tuned to your ${CPU_CORES}-core processor."
+echo "  • System Prompt: Optional default prompt saved into a Modelfile."
 echo ""
+
+DEFAULT_SYS_PROMPT="You are a senior network engineer specializing in troubleshooting (Cisco IOS XE, OSPF, BGP, VLANs, MTU). Respond directly, in a structured way, and with exact CLI commands."
 
 read -rp "Do you want to create an optimized variant now? (y/N): " opt_choice
 opt_choice=$(echo "$opt_choice" | xargs)
@@ -294,23 +296,43 @@ if [[ "$opt_choice" =~ ^[Yy]$ ]]; then
         echo "❌ Invalid value. Enter an integer between 512 and 32768 (e.g., 2048)."
     done
 
-    TMP_MODELFILE=$(mktemp)
-    cat <<EOF > "$TMP_MODELFILE"
-FROM $tag
-PARAMETER num_ctx $OPT_CTX
-PARAMETER num_thread $OPT_THREADS
-PARAMETER temperature $OPT_TEMP
-EOF
+    # 4. Optional Default System Prompt
+    echo ""
+    read -rp "4) Do you want to create a default system prompt (SYSTEM) for this model? (y/N): " sys_choice
+    sys_choice=$(echo "$sys_choice" | xargs)
+    OPT_SYS_PROMPT=""
+    if [[ "$sys_choice" =~ ^[Yy]$ ]]; then
+        echo "   Enter your default system prompt (leave empty and press Enter to use the networking example):"
+        echo "   [Example: $DEFAULT_SYS_PROMPT]"
+        read -rp "   > " input_sys
+        OPT_SYS_PROMPT="${input_sys:-$DEFAULT_SYS_PROMPT}"
+    fi
+
+    # Save Modelfile on disk
+    MODELFILE_NAME="Modelfile-${OPT_NAME//:/-}"
+    {
+        echo "FROM $tag"
+        echo "PARAMETER num_ctx $OPT_CTX"
+        echo "PARAMETER num_thread $OPT_THREADS"
+        echo "PARAMETER temperature $OPT_TEMP"
+        if [ -n "$OPT_SYS_PROMPT" ]; then
+            ESCAPED_PROMPT=${OPT_SYS_PROMPT//\"/\\\"}
+            echo "SYSTEM \"$ESCAPED_PROMPT\""
+        fi
+    } > "$MODELFILE_NAME"
 
     echo ""
+    echo ">>> Saved Modelfile to: ./$MODELFILE_NAME"
     echo ">>> Creating optimized model '$OPT_NAME'..."
     echo "    Base Model  : $tag"
     echo "    Context     : $OPT_CTX tokens"
     echo "    Temperature : $OPT_TEMP"
     echo "    CPU Threads : $OPT_THREADS"
-    if ollama create "$OPT_NAME" -f "$TMP_MODELFILE"; then
-        rm -f "$TMP_MODELFILE"
-        TMP_MODELFILE=""
+    if [ -n "$OPT_SYS_PROMPT" ]; then
+        echo "    System      : $OPT_SYS_PROMPT"
+    fi
+
+    if ollama create "$OPT_NAME" -f "$MODELFILE_NAME"; then
         echo ""
         echo "✅ Optimized model '$OPT_NAME' created successfully!"
         ACTIVE_TAG="$OPT_NAME"
@@ -320,7 +342,50 @@ EOF
         ACTIVE_TAG="$tag"
     fi
 else
-    ACTIVE_TAG="$tag"
+    # Also allow creating a Modelfile strictly for a default SYSTEM prompt
+    echo ""
+    read -rp "Do you want to create a default system prompt (SYSTEM) in a Modelfile for '$tag'? (y/N): " sys_only_choice
+    sys_only_choice=$(echo "$sys_only_choice" | xargs)
+
+    if [[ "$sys_only_choice" =~ ^[Yy]$ ]]; then
+        DEFAULT_NET_NAME="${tag%%:*}-net:${tag#*:}"
+        if [[ "$tag" != *:* ]]; then
+            DEFAULT_NET_NAME="${tag}-net"
+        fi
+        read -rp "   New model name [default: $DEFAULT_NET_NAME]: " input_name
+        input_name=$(echo "$input_name" | xargs)
+        OPT_NAME="${input_name:-$DEFAULT_NET_NAME}"
+
+        echo "   Enter your default system prompt (leave empty and press Enter to use the networking example):"
+        echo "   [Example: $DEFAULT_SYS_PROMPT]"
+        read -rp "   > " input_sys
+        OPT_SYS_PROMPT="${input_sys:-$DEFAULT_SYS_PROMPT}"
+
+        MODELFILE_NAME="Modelfile-${OPT_NAME//:/-}"
+        ESCAPED_PROMPT=${OPT_SYS_PROMPT//\"/\\\"}
+
+        cat <<EOF > "$MODELFILE_NAME"
+FROM $tag
+PARAMETER num_ctx 8192
+PARAMETER temperature 0.2
+SYSTEM "$ESCAPED_PROMPT"
+EOF
+
+        echo ""
+        echo ">>> Saved Modelfile to: ./$MODELFILE_NAME"
+        echo ">>> Creating model '$OPT_NAME' with ollama create..."
+        if ollama create "$OPT_NAME" -f "$MODELFILE_NAME"; then
+            echo ""
+            echo "✅ Model '$OPT_NAME' created successfully!"
+            ACTIVE_TAG="$OPT_NAME"
+        else
+            echo ""
+            echo "❌ Failed to create model '$OPT_NAME'. Falling back to base model '$tag'."
+            ACTIVE_TAG="$tag"
+        fi
+    else
+        ACTIVE_TAG="$tag"
+    fi
 fi
 
 echo ""
@@ -341,3 +406,4 @@ read -rp "Do you want to start an interactive session with $ACTIVE_TAG now? (y/N
 if [[ "$run_now" =~ ^[Yy]$ ]]; then
     exec ollama run "$ACTIVE_TAG"
 fi
+
