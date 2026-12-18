@@ -81,7 +81,9 @@ Python
 Ollama
 ```
 
-Saber los IA local compatibles con el PC:
+Saber los IA local compatibles con el PC, con el siguiente **repo**:
+
+https://github.com/AlexsJones/llmfit/
 
 1) Instalar **Git:**
 
