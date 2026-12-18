@@ -6,7 +6,7 @@
 ---
 
 
-https://huggingface.co/
+
 
 
 ¡Adiós al código! Entrena modelos de IA profesionales con Unsloth Studio:
@@ -29,6 +29,7 @@ https://unsloth.ai/docs/desktop
 
 ## 1. Introduction and Theoretical Framework
 
+[Hugging Face](https://huggingface.co/): **"GitHub de la IA"**— donde desarrolladores e investigadores comparten modelos preentrenados, conjuntos de datos y aplicaciones. 
 
 ## 2. Topology and Architect:
 
