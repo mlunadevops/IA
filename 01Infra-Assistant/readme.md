@@ -37,7 +37,7 @@ Modelos **Pre-entrenados**:
 
 [eduard76/team-leader-mistral-7b](https://huggingface.co/eduard76/team-leader-mistral-7b): Entornos Cisco (análisis de incidentes, troubleshooting)
 
-Qwen3-8B y Qwen3-14B) ya vienen completamente pre-entrenados y listos para usar.
+(Qwen3-8B y Qwen3-14B) ya vienen completamente pre-entrenados y listos para usar.
 
 ## 2. Topology and Architect:
 
