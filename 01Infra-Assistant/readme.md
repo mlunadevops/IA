@@ -33,6 +33,9 @@ https://unsloth.ai/docs/desktop
 
 [LM Studio](https://lmstudio.ai/): App descarga, gestiona y ejecutar LLM de forma local.
 
+Modelos **Pre-entrenados**:
+
+
 ## 2. Topology and Architect:
 
 ```text
