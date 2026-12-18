@@ -236,7 +236,7 @@ echo "  • CPU Threads  : Automatically tuned to your ${CPU_CORES}-core process
 echo "  • System Prompt: Optional default prompt saved into a Modelfile."
 echo ""
 
-DEFAULT_SYS_PROMPT="Eres un ingeniero de redes senior especializado en troubleshooting (Cisco IOS XE, OSPF, BGP, VLANs, MTU). Responde de forma directa, estructurada y con comandos CLI exactos."
+DEFAULT_SYS_PROMPT="You are a senior network engineer specializing in troubleshooting (Cisco IOS XE, OSPF, BGP, VLANs, MTU). Respond directly, in a structured way, and with exact CLI commands."
 
 read -rp "Do you want to create an optimized variant now? (y/N): " opt_choice
 opt_choice=$(echo "$opt_choice" | xargs)
@@ -298,12 +298,12 @@ if [[ "$opt_choice" =~ ^[Yy]$ ]]; then
 
     # 4. Optional Default System Prompt
     echo ""
-    read -rp "4) ¿Deseas crear un prompt predeterminado (SYSTEM) para este modelo? (y/N): " sys_choice
+    read -rp "4) Do you want to create a default system prompt (SYSTEM) for this model? (y/N): " sys_choice
     sys_choice=$(echo "$sys_choice" | xargs)
     OPT_SYS_PROMPT=""
     if [[ "$sys_choice" =~ ^[Yy]$ ]]; then
-        echo "   Escribe tu prompt predeterminado (deja vacío y pulsa Enter para usar el ejemplo de redes):"
-        echo "   [Ejemplo: $DEFAULT_SYS_PROMPT]"
+        echo "   Enter your default system prompt (leave empty and press Enter to use the networking example):"
+        echo "   [Example: $DEFAULT_SYS_PROMPT]"
         read -rp "   > " input_sys
         OPT_SYS_PROMPT="${input_sys:-$DEFAULT_SYS_PROMPT}"
     fi
@@ -344,7 +344,7 @@ if [[ "$opt_choice" =~ ^[Yy]$ ]]; then
 else
     # Also allow creating a Modelfile strictly for a default SYSTEM prompt
     echo ""
-    read -rp "¿Deseas crear un prompt predeterminado (SYSTEM) en un Modelfile para '$tag'? (y/N): " sys_only_choice
+    read -rp "Do you want to create a default system prompt (SYSTEM) in a Modelfile for '$tag'? (y/N): " sys_only_choice
     sys_only_choice=$(echo "$sys_only_choice" | xargs)
 
     if [[ "$sys_only_choice" =~ ^[Yy]$ ]]; then
@@ -352,12 +352,12 @@ else
         if [[ "$tag" != *:* ]]; then
             DEFAULT_NET_NAME="${tag}-net"
         fi
-        read -rp "   Nombre del nuevo modelo [default: $DEFAULT_NET_NAME]: " input_name
+        read -rp "   New model name [default: $DEFAULT_NET_NAME]: " input_name
         input_name=$(echo "$input_name" | xargs)
         OPT_NAME="${input_name:-$DEFAULT_NET_NAME}"
 
-        echo "   Escribe tu prompt predeterminado (deja vacío y pulsa Enter para usar el ejemplo de redes):"
-        echo "   [Ejemplo: $DEFAULT_SYS_PROMPT]"
+        echo "   Enter your default system prompt (leave empty and press Enter to use the networking example):"
+        echo "   [Example: $DEFAULT_SYS_PROMPT]"
         read -rp "   > " input_sys
         OPT_SYS_PROMPT="${input_sys:-$DEFAULT_SYS_PROMPT}"
 
