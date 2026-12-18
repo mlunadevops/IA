@@ -13,6 +13,7 @@
 
 https://unsloth.ai/docs/desktop
 
+tool calling confiable + obediencia estricta a esquemas JSON
 
 ## CONTENIDOS (PROMPT POR CADA SEMANA):
 
