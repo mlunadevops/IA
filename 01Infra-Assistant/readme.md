@@ -205,10 +205,33 @@ https://github.com/unslothai/notebooks
 
    **Llama-3.2-3B-Instruct** o **Qwen2.5-7B-Instruct**
 
-   
+## 5. ENTRENAR AL MODELO:
+
+**4.1) Descargar, correr modelo y ver modelos instalados:**
 
 
-## 5. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
+
+. Usar llm (CLI de Simon Willison) con un plugin de búsqueda
+
+Es la forma más ligera de mantener tu flujo en terminal sin instalar interfaces pesadas.
+• Instalas la herramienta de línea de comandos llm junto con el conector llm-ollama y un plugin de búsqueda web (como Tavily, Brave Search o Exa).
+• Cuando haces una pregunta, qwen3:14b decide si necesita buscar en internet, ejecuta la consulta en la web, lee los resultados reales y redacta la respuesta validada.
+
+2. Usar un agente de consola con MCP (Model Context Protocol)
+
+Puedes conectar Ollama a un cliente ligero en terminal (como OpenCode, Goose o scripts con la librería oficial de Python ollama) vinculado a un servidor MCP de búsqueda (por ejemplo, DuckDuckGo MCP o Brave Search MCP, ambos gratuitos).
+• El modelo recibe la herramienta web_search.
+• Si le preguntas por el código -37 de Fortinet, el modelo invocará web_search("FortiOS CLI return code -37"), leerá la documentación oficial de Fortinet en tiempo real y te responderá con el dato verificado.
+
+3. Script rápido en Python (sin dependencias complejas)
+
+Si prefieres tener el control total en unas 30 líneas de código, puedes usar la librería ollama + duckduckgo-search (ddgs):
+1. Tu script busca tu pregunta en DuckDuckGo y extrae los 3 primeros fragmentos de texto de la web.
+2. Inyecta esos fragmentos automáticamente en el prompt de qwen3:14b (igual que hiciste con la tubería en el paso anterior, pero automatizado en vivo).
+
+
+
+## 6. CREAR ENTORNO VIRTUAL Y ACTIVARLO:
 
 ![Entorno Vritual](images1/environment.svg)
 
