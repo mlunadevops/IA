@@ -105,6 +105,23 @@ cargo build --release
 llmfit          # interactive TUI: your hardware, every model, ranked
 ```
 
+3) Comandos **app:**
+
+```text
+# Print hardware telemetry and recommended models to standard output
+llmfit recommend
+
+# Output system profile and recommendations in raw JSON format
+llmfit recommend --json
+
+# Estimate SSD capacity for keeping three runnable models
+llmfit storage --keep 3 --selection largest --json
+
+# Start the native HTTP API server
+llmfit serve --host 0.0.0.0 --port 8787
+```
+
+
 ## 3. INSTALAR LXC:
 
 **3.1) Instalar LXC:**
