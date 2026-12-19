@@ -40,6 +40,8 @@ Modelos **Pre-entrenados**:
 
 (Qwen3-8B y Qwen3-14B) ya vienen completamente pre-entrenados y listos para usar.
 
+**tool calling confiable + obediencia estricta a esquemas JSON**
+
 ## 2. Topology and Architect:
 
 ```text
