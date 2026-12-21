@@ -276,6 +276,15 @@ ollama pull qwen3:8b
 
 En la práctica, los servidores MCP suelen ejecutarse vía stdio (por ejemplo con npx o uvx). El flujo de configuración en un cliente MCP se ve así (ajusta el paquete según el servidor que elijas, p. ej. DuckDuckGo MCP o Brave Search MCP):
 
+
+```text
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+source ~/.bashrc
+nvm install --lts
+node -v && npx -v
+```
+
+
 ```text
 {
   "mcpServers": {
