@@ -225,10 +225,14 @@ sudo apt install python3-pip
 sudo apt install pipx
 # 2. Install llm with pipx
 pipx install llm
-pip install llm
 # 3. Ensure ~/.local/bin is in PATH
 pipx ensurepath
-llm install llm-ollama
+# 4.
+pipx install llm
+# 5.
+source ~/.bashrc
+# 6.
+llm --version
 ```
 
 
