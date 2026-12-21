@@ -270,7 +270,7 @@ Puedes conectar Ollama a un cliente ligero en terminal (como OpenCode, Goose o s
 
 ```text
 ollama serve
-ollama pull qwen3-8b-opt:latest
+ollama pull qwen3:8b
 ```
 
 
