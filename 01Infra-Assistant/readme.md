@@ -205,7 +205,7 @@ https://github.com/unslothai/notebooks
 
 ## 5. ENTRENAR AL MODELO:
 
-**4.1) Descargar, correr modelo y ver modelos instalados:**
+**5.1) Descargar, correr modelo y ver modelos instalados:**
 
 . Usar **llm (CLI de Simon Willison)** con un plugin de búsqueda:
 
@@ -263,8 +263,7 @@ def buscar_web(consulta: str) -> str:
 EOF
 ```
 
-
-2. Usar un agente de consola con **MCP (Model Context Protocol)**.
+**5.2) Usar un agente de consola con **MCP (Model Context Protocol)**.
 
 Puedes conectar Ollama a un cliente ligero en terminal (como OpenCode, Goose o scripts con la librería oficial de Python ollama) vinculado a un servidor MCP de búsqueda (por ejemplo, **DuckDuckGo** **MCP** o **Brave Search MCP**, ambos gratuitos):
 
@@ -273,6 +272,23 @@ ollama serve
 ollama pull qwen3:8b
 ```
 
+2. Conecta un servidor MCP de búsqueda:
+3. 
+En la práctica, los servidores MCP suelen ejecutarse vía stdio (por ejemplo con npx o uvx). El flujo de configuración en un cliente MCP se ve así (ajusta el paquete según el servidor que elijas, p. ej. DuckDuckGo MCP o Brave Search MCP):
+
+```text
+{
+  "mcpServers": {
+    "web-search": {
+      "command": "npx",
+      "args": ["-y", "<paquete-mcp-de-busqueda>"],
+      "env": {
+        "BRAVE_API_KEY": "tu_key_si_usas_brave"
+      }
+    }
+  }
+}
+```
 
 
 • El modelo recibe la herramienta web_search.
