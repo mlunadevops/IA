@@ -303,6 +303,7 @@ nano ~/.config/opencode/opencode.json
 Contenido del opencode.json:
 
 ```text
+cat <<'EOF' > ~/.config/opencode/opencode.json
 {
   "$schema": "https://opencode.ai/config.json",
   "provider": {
@@ -313,13 +314,13 @@ Contenido del opencode.json:
         "baseURL": "http://localhost:11434/v1"
       },
       "models": {
-        "qwen2.5:14b": {
-          "name": "Qwen 2.5 14B"
+        "qwen3:8b": {
+          "name": "Qwen 3 8B"
         }
       }
     }
   },
-  "model": "ollama/qwen2.5:14b",
+  "model": "ollama/qwen3:8b",
   "mcp": {
     "web-search": {
       "type": "local",
@@ -331,6 +332,7 @@ Contenido del opencode.json:
     }
   }
 }
+EOF
 ```
 
 
