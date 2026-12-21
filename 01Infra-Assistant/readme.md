@@ -220,9 +220,25 @@ Es la forma más ligera de mantener tu flujo en terminal sin instalar interfaces
 instala la CLI de llm y su plugin para Ollama:
 
 ```text
+sudo apt install python3-pip
+# 1. Install pipx 
+sudo apt install pipx
+# 2. Install llm with pipx
+pipx install llm
 pip install llm
+# 3. Ensure ~/.local/bin is in PATH
+pipx ensurepath
 llm install llm-ollama
 ```
+
+
+
+
+
+
+
+
+
 
 2. Usar un agente de consola con **MCP (Model Context Protocol)**.
 
