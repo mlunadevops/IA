@@ -273,7 +273,7 @@ ollama pull qwen3:8b
 ```
 
 2. Conecta un servidor MCP de búsqueda:
-3. 
+
 En la práctica, los servidores MCP suelen ejecutarse vía stdio (por ejemplo con npx o uvx). El flujo de configuración en un cliente MCP se ve así (ajusta el paquete según el servidor que elijas, p. ej. DuckDuckGo MCP o Brave Search MCP):
 
 ```text
