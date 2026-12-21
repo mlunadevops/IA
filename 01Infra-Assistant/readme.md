@@ -229,10 +229,12 @@ pipx install llm
 pipx ensurepath
 # 4.
 pipx install llm
-# 5.
+# 5. Make the PATH take effect
 source ~/.bashrc
-# 6.
+# 6. Verify that llm is available
 llm --version
+# 7. Then install the Ollama plugin
+llm install llm-ollama
 ```
 
 
