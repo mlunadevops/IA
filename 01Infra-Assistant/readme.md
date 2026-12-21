@@ -293,12 +293,45 @@ inicia un servidor MCP (Model Context Protocol) de búsqueda en DuckDuckGo, util
 uvx duckduckgo-mcp-server
 ```
 
+opencode.json exacto para usar Ollama y este servidor uvx duckduckgo-mcp-server en ollama-lxc.
 
 ```text
 mkdir -p ~/.config/opencode
 nano ~/.config/opencode/opencode.json
 ```
 
+Contenido del opencode.json:
+
+```text
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (local)",
+      "options": {
+        "baseURL": "http://localhost:11434/v1"
+      },
+      "models": {
+        "qwen2.5:14b": {
+          "name": "Qwen 2.5 14B"
+        }
+      }
+    }
+  },
+  "model": "ollama/qwen2.5:14b",
+  "mcp": {
+    "web-search": {
+      "type": "local",
+      "command": [
+        "/home/mluna/.local/bin/uvx",
+        "duckduckgo-mcp-server"
+      ],
+      "enabled": true
+    }
+  }
+}
+```
 
 
 
