@@ -295,31 +295,12 @@ uvx duckduckgo-mcp-server
 
 
 ```text
-{
-  "mcpServers": {
-    "web-search": {
-      "command": "npx",
-      "args": ["-y", "<paquete-mcp-de-busqueda>"],
-      "env": {
-        "BRAVE_API_KEY": "tu_key_si_usas_brave"
-      }
-    }
-  }
-}
+mkdir -p ~/.config/opencode
+nano ~/.config/opencode/opencode.json
 ```
 
 
-• El modelo recibe la herramienta web_search.
 
-• Si le preguntas por el código -37 de Fortinet, el modelo invocará web_search("FortiOS CLI return code -37"), leerá la documentación oficial de Fortinet en tiempo real y te responderá con el dato verificado.
-
-3. Script rápido en Python (sin dependencias complejas)
-   
-Si prefieres tener el control total en unas 30 líneas de código, puedes usar la librería ollama + duckduckgo-search (ddgs):
-
-1. Tu script busca tu pregunta en DuckDuckGo y extrae los 3 primeros fragmentos de texto de la web.
-
-2. Inyecta esos fragmentos automáticamente en el prompt de qwen (igual que hiciste con la tubería en el paso anterior, pero automatizado en vivo).
 
 ![Instalar Ollama](images/mcp.png)
 
