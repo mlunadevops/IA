@@ -227,7 +227,7 @@ sudo apt install pipx
 pipx install llm
 # 3. Ensure ~/.local/bin is in PATH
 pipx ensurepath
-# 4.
+# 4. Install llm with pipx
 pipx install llm
 # 5. Make the PATH take effect
 source ~/.bashrc
