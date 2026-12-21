@@ -264,15 +264,16 @@ EOF
 ```
 
 
-
-
-
-
-
-
 2. Usar un agente de consola con **MCP (Model Context Protocol)**.
 
 Puedes conectar Ollama a un cliente ligero en terminal (como OpenCode, Goose o scripts con la librería oficial de Python ollama) vinculado a un servidor MCP de búsqueda (por ejemplo, **DuckDuckGo** **MCP** o **Brave Search MCP**, ambos gratuitos):
+
+```text
+ollama serve
+ollama pull qwen3-8b-opt:latest   # o el tag con soporte de tools que uses
+```
+
+
 
 • El modelo recibe la herramienta web_search.
 
