@@ -5,10 +5,6 @@
 
 ---
 
-
-
-
-
 ¡Adiós al código! Entrena modelos de IA profesionales con Unsloth Studio:
 
 https://unsloth.ai/docs/desktop
@@ -211,7 +207,6 @@ https://github.com/unslothai/notebooks
 
 **4.1) Descargar, correr modelo y ver modelos instalados:**
 
-
 . Usar **llm (CLI de Simon Willison)** con un plugin de búsqueda:
 
 Es la forma más ligera de mantener tu flujo en terminal sin instalar interfaces pesadas:
@@ -219,6 +214,15 @@ Es la forma más ligera de mantener tu flujo en terminal sin instalar interfaces
 • Instalas la herramienta de línea de comandos llm junto con el conector **llm-ollama** y un plugin de búsqueda web (como Tavily, Brave Search o Exa).
 
 • Cuando haces una pregunta, qwen decide si necesita buscar en internet, ejecuta la consulta en la web, lee los resultados reales y redacta la respuesta validada.
+
+1. Instalar **llm y el conector de Ollama:**
+
+instala la CLI de llm y su plugin para Ollama:
+
+```text
+pip install llm
+llm install llm-ollama
+```
 
 2. Usar un agente de consola con **MCP (Model Context Protocol)**.
 
