@@ -239,7 +239,29 @@ llm install llm-ollama
 pipx inject llm tavily-python
 ```
 
+Crear el archivo **(web_search.py)**:
 
+```text
+cat << 'EOF' > ~/web_search.py
+import llm
+from tavily import TavilyClient
+
+def buscar_web(consulta: str) -> str:
+    """Busca información actualizada en internet usando Tavily."""
+    api_key = llm.get_key(None, "tavily")
+    if not api_key:
+        return "Error: No se encontró la API key de tavily."
+    
+    client = TavilyClient(api_key=api_key)
+    response = client.search(query=consulta, max_results=5)
+    
+    resultados = []
+    for r in response.get("results", []):
+        resultados.append(f"Título: {r['title']}\nURL: {r['url']}\nResumen: {r['content']}\n")
+    
+    return "\n---\n".join(resultados)
+EOF
+```
 
 
 
