@@ -235,6 +235,8 @@ source ~/.bashrc
 llm --version
 # 7. Then install the Ollama plugin
 llm install llm-ollama
+# 8. Instalar la librería oficial de Tavily en el entorno de llm
+pipx inject llm tavily-python
 ```
 
 
