@@ -334,6 +334,13 @@ Contenido del opencode.json:
 ```
 
 
+Instalar opencode:
+
+```text
+curl -fsSL https://opencode.ai/install | bash
+source ~/.bashrc
+opencode --version
+```
 
 ![Instalar Ollama](images/mcp.png)
 
