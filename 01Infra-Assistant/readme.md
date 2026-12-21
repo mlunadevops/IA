@@ -272,16 +272,23 @@ ollama serve
 ollama pull qwen3:8b
 ```
 
-2. Conecta un servidor MCP de búsqueda:
+2. Conecta un servidor **MCP de búsqueda:**
 
-En la práctica, los servidores MCP suelen ejecutarse vía stdio (por ejemplo con npx o uvx). El flujo de configuración en un cliente MCP se ve así (ajusta el paquete según el servidor que elijas, p. ej. DuckDuckGo MCP o Brave Search MCP):
+Los MCP suelen ejecutarse vía stdio (por ejemplo con npx o uvx). El flujo de configuración en un cliente MCP se ve así (ajusta el paquete según el servidor que elijas, p. ej. DuckDuckGo MCP o Brave Search MCP):
 
+Este script se utiliza para instalar el gestor de versiones de Node.js (nvm) y, basándose en él, instalar la versión LTS (soporte a largo plazo) de Node.js,
 
 ```text
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
 source ~/.bashrc
 nvm install --lts
 node -v && npx -v
+```
+
+inicia un servidor MCP (Model Context Protocol) de búsqueda en DuckDuckGo, utilizado para proporcionar a clientes MCP (como Claude Desktop) capacidades de búsqueda web y extracción de contenido de páginas web.
+
+```text
+uvx duckduckgo-mcp-server
 ```
 
 
