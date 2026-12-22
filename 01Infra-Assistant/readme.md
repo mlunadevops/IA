@@ -219,22 +219,23 @@ Entrenar el **modelo**:
 
 **6.1) Descargar, correr modelo y ver modelos instalados:**
 
-. Usar **llm (CLI de Simon Willison)** Herramienta CLI para hablar con LLM desde la terminal. Extensible por plugins: conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web, ejecución de código, etc.) sin necesidad de escribir código.
-
-Es la forma más ligera de mantener tu flujo en terminal sin instalar interfaces pesadas:
+. Usar **llm (CLI de Simon Willison)** Herramienta CLI para hablar con LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web, ejecución de código, etc.) sin necesidad de escribir código. Es la forma más ligera de mantener tu flujo en terminal sin instalar interfaces pesadas:
 
 • Instalas la herramienta de línea de comandos **llm** junto con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search o Exa)**.
 
-• Cuando haces una pregunta, qwen decide si necesita buscar en internet, ejecuta la consulta en la web, lee los resultados reales y redacta la respuesta validada.
+• Cuando haces una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web, lee los resultados reales y redacta la respuesta validada.
 
 1. Instalar **llm y el conector de Ollama:**
 
 Script de instalación guiada de **llm + Ollama + MCP de búsqueda:**
 
-
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/install-llm-guided.sh)"
 ```
+
+
+
+
 
 Crear el archivo **(web_search.py)**:
 
