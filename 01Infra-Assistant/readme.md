@@ -233,6 +233,15 @@ Script de instalación guiada de **llm + Ollama + MCP de búsqueda:**
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/install-llm-guided.sh)"
 ```
 
+Probar la conexion con el **MCP:**
+
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-smoke-test.sh)"
+```
+
+
+
+
 
 
 
