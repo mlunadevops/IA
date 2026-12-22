@@ -143,22 +143,28 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **3.1) Instalar Ollama:**
 
+El siguiente script **(ollama.sh)** te da opciones de instalacion de **SLM** compatibles con **UNSLOTH:** 
+
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama.sh)"
 ```
 Opcional **desinstalar ollama**:
 
+El siguiente script **(ollamaunistall.sh)** te da opciones de desinstalacion de **SLM** compatibles con **UNSLOTH:** 
+
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollamaunistall.sh)"
 ```
 
-Ollama **tune in Proxmox**:
+El siguiente Ollama **tune in Proxmox**: script **(ollamatune.sh)** te da opciones de tunning **SLM:**  
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollamatune.sh)"
 ```
 
 Exponer **Ollama en red local**:
+
+El siguiente script te expone **(exponerollamaredlocal.sh)** el modelo en la red local:  
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/exponerollamaredlocal.sh)"
