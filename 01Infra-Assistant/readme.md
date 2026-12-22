@@ -215,13 +215,15 @@ Entrenar el **modelo**:
 -   **Kaggle:** 30  horas semanales.
 
 
-**5.1) Descargar, correr modelo y ver modelos instalados:**
+## 6. APLICAR RAG AL MODELO:
 
-. Usar **llm (CLI de Simon Willison)** con un plugin de búsqueda:
+**6.1) Descargar, correr modelo y ver modelos instalados:**
+
+. Usar **llm (CLI de Simon Willison)** Herramienta CLI para hablar con LLM desde la terminal. Extensible por plugins: conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web, ejecución de código, etc.) sin necesidad de escribir código.
 
 Es la forma más ligera de mantener tu flujo en terminal sin instalar interfaces pesadas:
 
-• Instalas la herramienta de línea de comandos llm junto con el conector **llm-ollama** y un plugin de búsqueda web (como Tavily, Brave Search o Exa).
+• Instalas la herramienta de línea de comandos **llm** junto con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search o Exa)**.
 
 • Cuando haces una pregunta, qwen decide si necesita buscar en internet, ejecuta la consulta en la web, lee los resultados reales y redacta la respuesta validada.
 
@@ -230,23 +232,7 @@ Es la forma más ligera de mantener tu flujo en terminal sin instalar interfaces
 instala la CLI de llm y su plugin para Ollama:
 
 ```text
-sudo apt install python3-pip
-# 1. Install pipx 
-sudo apt install pipx
-# 2. Install llm with pipx
-pipx install llm
-# 3. Ensure ~/.local/bin is in PATH
-pipx ensurepath
-# 4. Install llm with pipx
-pipx install llm
-# 5. Make the PATH take effect
-source ~/.bashrc
-# 6. Verify that llm is available
-llm --version
-# 7. Then install the Ollama plugin
-llm install llm-ollama
-# 8. Instalar la librería oficial de Tavily en el entorno de llm
-pipx inject llm tavily-python
+
 ```
 
 Crear el archivo **(web_search.py)**:
