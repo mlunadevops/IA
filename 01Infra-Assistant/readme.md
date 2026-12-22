@@ -137,7 +137,7 @@ llmfit serve --host 0.0.0.0 --port 8787
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
 ```
 
-## 4. INSTALAR MOTOR:
+## 4. INSTALAR MOTOR (OLLAMA):
 
 ![Instalar Ollama](images1/ollama.svg)
 
@@ -164,30 +164,30 @@ Exponer **Ollama en red local**:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/exponerollamaredlocal.sh)"
 ```
 
-## 4. DESCARGAR MODELO(SLM):
+## 4. DESCARGAR MODELO (SLM):
 
-**4.1) Descargar, correr modelo y ver modelos instalados:**
+**4.1) Descargar, instalar y ver modelos instalados:**
 
 ![Model Install](images1/modelinstall.svg)
 
-
-**Instala el SLM.**
+El siguiente script te da opciones de **SLM** compatibles con **UNSLOTH** 
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/modelinstall.sh)"
 ```
- Publicar el modelo, este caso **(llama3.2:8b)**:
 
-```text
-./start_vm_engine.sh ollama llama3.2:8b
-```
-
-**Publicar el SLM:**
+**4.2) **Publicar el SLM, en la red local:****
 
 Vamos a publicar el SLM en la **red local**.
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/start_vm_engine.sh)"
+```
+
+ Publicar el modelo, este caso de ejemplo **(llama3.2:8b)** de forma manual:
+
+```text
+./start_vm_engine.sh ollama llama3.2:8b
 ```
 
 ## 5. ENTRENAR AL MODELO:
