@@ -229,7 +229,8 @@ Es la forma más ligera de mantener tu flujo en terminal sin instalar interfaces
 
 1. Instalar **llm y el conector de Ollama:**
 
-instala la CLI de llm y su plugin para Ollama:
+Script de instalación guiada de **llm + Ollama + MCP de búsqueda:**
+
 
 ```text
 
