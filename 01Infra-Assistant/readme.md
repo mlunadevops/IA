@@ -63,9 +63,6 @@ Modelos **Pre-entrenados**:
    APIs    APIs    APIs
 ```
 
-
-
-
 ## 3. IMPLEMENTATION:
 
 **Semana 1:**  
@@ -139,6 +136,8 @@ llmfit serve --host 0.0.0.0 --port 8787
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
 ```
+
+## 4. INSTALAR MOTOR:
 
 ![Instalar Ollama](images1/ollama.svg)
 
