@@ -252,7 +252,11 @@ Hay 2 formas de interactuar para RAG:
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-fortios.sh)"
 ```
+Busqueda general:
 
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-web.sh)"
+```
 
 
 2) Camino B — **Arreglar el MCP para que use ddgs en lugar de duckduckgo-mcp-server:**
