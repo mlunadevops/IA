@@ -239,6 +239,33 @@ Probar la conexion con el **MCP:**
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-smoke-test.sh)"
 ```
 
+Hay 2 formas de interactuar para RAG:
+
+1) Camino A — **Usar ddgs + ollama directamente** (como el siguiente script):
+
+**Ventajas:** funciona, no depende de MCP, control total sobre la query, fácil de depurar.
+
+**Desventajas:** no usa llm ni los plugins; cada vez que quieras correr una pregunta tienes que lanzar el script Python.
+
+**Recomendación:** guárdalo como rag-fortinet.py y úsalo como fallback cuando MCP falle.
+
+```text
+
+```
+
+
+2) Camino B — **Arreglar el MCP para que use ddgs en lugar de duckduckgo-mcp-server:**
+   
+El problema del MCP es que duckduckgo-mcp-server usa httpx/curl_cffi y DuckDuckGo bloquea su patrón. ddgs usa otra librería (primp/curl_cffi con rotación). Puedes:
+
+Buscar un MCP server basado en ddgs. Existen alternativas como mcp-duckduckgo-search que internamente usan ddgs en vez de httpx.
+
+Cambiar a Brave Search MCP (no bloquea datacenters, requiere API key gratis).
+
+Escribir un MCP server propio de 50 líneas que envuelva ddgs — trivial si ya tienes el script funcionando.
+
+
+
 
 
 
