@@ -5,10 +5,10 @@
 #
 # Exit codes:
 #   0  = smoke test passed (model invoked the MCP tool)
-#   1  = missing prerequisite (llm, llm-tools-mcp, mcp.json, uvx)
+#   1  = missing prerequisite that could not be auto-fixed
 #   2  = smoke test failed (model did not invoke the tool)
 
-set -euo pipefail
+set -uo pipefail
 
 # ─────────────────────────────────────────────────────────────
 # Helpers
@@ -16,9 +16,13 @@ set -euo pipefail
 die()  { echo "❌ $*" >&2; exit 1; }
 warn() { echo "⚠️  $*" >&2; }
 ok()   { echo "✅ $*"; }
+info() { echo "ℹ️  $*"; }
+
+OLLAMA_URL="${OLLAMA_HOST:-http://localhost:11434}"
+OLLAMA_URL="${OLLAMA_URL%/}"
 
 # ─────────────────────────────────────────────────────────────
-# 1. Prerequisite checks
+# 1. Prerequisite checks (with real diagnostics)
 # ─────────────────────────────────────────────────────────────
 echo ""
 echo "════════════════════════════════════════════════════════════"
@@ -26,43 +30,91 @@ echo "  RAG SMOKE TEST — prerequisite checks"
 echo "════════════════════════════════════════════════════════════"
 echo ""
 
-# 1a. llm CLI
+# 1a. llm CLI present and actually runnable
 if ! command -v llm &> /dev/null; then
     die "llm CLI not found. Run install-llm-guided.sh first (or: pipx install llm)."
 fi
-ok "llm CLI found: $(llm --version 2>/dev/null | head -n1)"
 
-# 1b. llm-ollama plugin
-if ! llm ollama models &> /dev/null 2>&1; then
-    die "llm-ollama plugin not installed or Ollama unreachable. Run: llm install llm-ollama"
+LLM_VERSION=$(llm --version 2>&1 | head -n1 || true)
+if [ -z "$LLM_VERSION" ]; then
+    warn "llm --version returned empty. The pipx venv may be corrupted."
+    warn "Trying to repair: pipx reinstall llm ..."
+    if pipx reinstall llm &> /dev/null 2>&1; then
+        LLM_VERSION=$(llm --version 2>&1 | head -n1 || true)
+        [ -n "$LLM_VERSION" ] && ok "llm repaired: $LLM_VERSION" \
+            || die "llm still broken after reinstall. Run: pipx uninstall llm && pipx install llm"
+    else
+        die "pipx reinstall failed. Run manually: pipx uninstall llm && pipx install llm"
+    fi
+else
+    ok "llm CLI found: $LLM_VERSION"
 fi
-ok "llm-ollama plugin active and Ollama reachable"
 
-# 1c. llm-tools-mcp plugin
-if ! llm tools 2>/dev/null | grep -qi "mcp"; then
-    die "llm-tools-mcp plugin not installed. Run: llm install llm-tools-mcp"
+# 1b. Ollama service reachable (independent of llm-ollama plugin)
+if ! curl -fsS --max-time 5 "$OLLAMA_URL/api/tags" &> /dev/null; then
+    die "Ollama is not reachable at $OLLAMA_URL.
+   Start it first:  sudo systemctl start ollama   (or: ollama serve)
+   Then verify:     curl $OLLAMA_URL/api/tags"
 fi
-ok "llm-tools-mcp plugin installed"
+ok "Ollama service reachable at $OLLAMA_URL"
 
-# 1d. uvx (needed to launch most MCP servers)
+# 1c. llm-ollama plugin installed? (check plugin list, not by running a command)
+PLUGINS_OUT=$(llm plugins 2>/dev/null || true)
+if ! echo "$PLUGINS_OUT" | grep -qi "llm-ollama"; then
+    warn "llm-ollama plugin not installed. Installing..."
+    if llm install llm-ollama &> /dev/null 2>&1; then
+        ok "llm-ollama plugin installed"
+    else
+        die "Failed to install llm-ollama. Run manually: llm install llm-ollama"
+    fi
+else
+    ok "llm-ollama plugin present"
+fi
+
+# 1d. llm-ollama actually works (capture real error, don't hide it)
+OLLAMA_MODELS_OUT=$(llm ollama models 2>&1) || true
+if [ -z "$OLLAMA_MODELS_OUT" ] || echo "$OLLAMA_MODELS_OUT" | grep -Eiq "error|not found|no such command|traceback"; then
+    warn "llm-ollama plugin is installed but 'llm ollama models' failed."
+    echo "─── llm ollama models (raw output) ─────────────────────────" >&2
+    echo "$OLLAMA_MODELS_OUT" >&2
+    echo "────────────────────────────────────────────────────────────" >&2
+    die "Fix the above error, then re-run this script.
+   Common fixes:
+     llm install --upgrade llm-ollama
+     export OLLAMA_HOST=$OLLAMA_URL   # if plugin looks at a different URL"
+fi
+ok "llm-ollama plugin works and sees Ollama models"
+
+# 1e. llm-tools-mcp plugin
+TOOLS_OUT=$(llm tools 2>/dev/null || true)
+if ! echo "$TOOLS_OUT" | grep -qi "mcp"; then
+    warn "llm-tools-mcp plugin not installed. Installing..."
+    if llm install llm-tools-mcp &> /dev/null 2>&1; then
+        ok "llm-tools-mcp plugin installed"
+    else
+        die "Failed to install llm-tools-mcp. Run manually: llm install llm-tools-mcp"
+    fi
+else
+    ok "llm-tools-mcp plugin present"
+fi
+
+# 1f. uvx (needed to launch most MCP servers)
 if ! command -v uvx &> /dev/null; then
     warn "uvx not found. Installing uv via pipx..."
-    pipx install uv
-    pipx ensurepath
-    # Make uvx available in the current shell
+    pipx install uv &> /dev/null 2>&1 || true
+    pipx ensurepath &> /dev/null 2>&1 || true
     export PATH="$HOME/.local/bin:$PATH"
-    command -v uvx &> /dev/null || die "uvx still not available after install. Open a new shell and retry."
+    command -v uvx &> /dev/null || die "uvx still not available. Open a new shell and retry."
 fi
 ok "uvx available: $(uvx --version 2>/dev/null | head -n1)"
 
-# 1e. mcp.json
+# 1g. mcp.json exists and is valid
 MCP_CONFIG="$HOME/.llm-tools-mcp/mcp.json"
 if [ ! -f "$MCP_CONFIG" ]; then
     die "$MCP_CONFIG not found. Run install-llm-guided.sh to configure an MCP server."
 fi
 ok "MCP config found: $MCP_CONFIG"
 
-# 1f. mcp.json is valid JSON and declares at least one server
 if ! python3 -c "import json,sys; d=json.load(open('$MCP_CONFIG')); sys.exit(0 if d.get('mcpServers') else 1)" 2>/dev/null; then
     die "$MCP_CONFIG is not valid JSON or has no 'mcpServers' entry."
 fi
@@ -70,7 +122,7 @@ MCP_SERVERS=$(python3 -c "import json; d=json.load(open('$MCP_CONFIG')); print('
 ok "MCP servers declared: $MCP_SERVERS"
 
 # ─────────────────────────────────────────────────────────────
-# 2. Model selection (with tool-calling warning)
+# 2. Model selection (with tool-calling awareness)
 # ─────────────────────────────────────────────────────────────
 echo ""
 echo "════════════════════════════════════════════════════════════"
@@ -78,14 +130,42 @@ echo "  Model selection"
 echo "════════════════════════════════════════════════════════════"
 echo ""
 
-# List installed Ollama models
-echo "Installed Ollama models:"
-llm ollama models 2>/dev/null || true
-echo ""
+# Extract installed models that support tool calling from Ollama API
+TOOL_MODELS=$(curl -fsS "$OLLAMA_URL/api/tags" 2>/dev/null | python3 -c "
+import json,sys
+try:
+    d = json.load(sys.stdin)
+    for m in d.get('models', []):
+        caps = m.get('capabilities', [])
+        if 'tools' in caps:
+            print(m['name'])
+except Exception:
+    pass
+" 2>/dev/null || true)
+
+if [ -z "$TOOL_MODELS" ]; then
+    warn "No Ollama models with 'tools' capability found. You may still proceed, but tool calling will likely fail."
+else
+    echo "Installed models with tool-calling capability:"
+    echo "$TOOL_MODELS" | sed 's/^/  • /'
+    echo ""
+fi
 
 read -rp "Model tag to test (e.g. qwen2.5:3b): " MODEL
 MODEL=$(echo "$MODEL" | xargs)
 [ -z "$MODEL" ] && die "No model provided."
+
+# Verify the model exists in Ollama
+if ! curl -fsS "$OLLAMA_URL/api/tags" 2>/dev/null | python3 -c "
+import json,sys
+d = json.load(sys.stdin)
+names = [m['name'] for m in d.get('models', [])]
+sys.exit(0 if '$MODEL' in names or '${MODEL}:latest' in names else 1)
+" 2>/dev/null; then
+    warn "Model '$MODEL' not found in Ollama. Installed tags:"
+    echo "$TOOL_MODELS" | sed 's/^/  • /'
+    die "Choose one of the installed models above."
+fi
 
 # Tool-calling capability warning
 case "$MODEL" in
@@ -96,7 +176,7 @@ case "$MODEL" in
         read -rp "Continue anyway? (y/N): " c
         [[ "$c" =~ ^[Yy]$ ]] || { echo "Aborted."; exit 0; }
         ;;
-    qwen2.5:3b|qwen2.5:7b|qwen3:4b|qwen3:8b|llama3.1:8b|llama3.2:3b|mistral:7b|deepseek-r1:7b)
+    qwen2.5:3b|qwen2.5:7b|qwen3:4b|qwen3:8b|llama3.1:8b|llama3.2:3b|mistral:7b|deepseek-r1:7b|phi4-mini:3.8b)
         ok "$MODEL is expected to support tool calling."
         ;;
     *)
@@ -118,7 +198,6 @@ echo ""
 
 SMOKE_PROMPT="What does return code -37 mean in FortiOS CLI? Search the web before answering."
 
-# Capture both stdout and stderr; llm prints tool-call traces to stderr in verbose mode.
 OUTPUT_FILE=$(mktemp)
 trap 'rm -f "$OUTPUT_FILE"' EXIT
 
@@ -133,11 +212,12 @@ echo "────────────────────────�
 echo ""
 
 if [ "$LLM_EXIT" -ne 0 ]; then
-    die "llm exited with code $LLM_EXIT. See output above."
+    die "llm exited with code $LLM_EXIT. See output above.
+   Run with --verbose for more detail:
+     llm -m $MODEL --ta -T MCP --verbose \"$SMOKE_PROMPT\""
 fi
 
 # Heuristic: did the model actually invoke a tool?
-# llm-tools-mcp logs tool invocations; we look for common markers.
 if grep -Eiq "tool[_ ]?call|invoking tool|mcp.*search|duckduckgo|brave|websift|free-search" "$OUTPUT_FILE"; then
     ok "Smoke test PASSED — the model invoked an MCP tool."
     echo ""
@@ -150,7 +230,7 @@ else
     warn "  • llm-tools-mcp did not expose the tool (check 'llm tools')."
     warn "  • The MCP server failed to start (check 'uvx <server>' manually)."
     echo ""
-    echo "Try a stronger tool-calling model (qwen2.5:3b-instruct, llama3.1:8b, qwen3:8b)"
+    echo "Try a stronger tool-calling model (qwen2.5:3b, llama3.1:8b, qwen3:8b)"
     echo "or run with verbose logging:  llm -m $MODEL --ta -T MCP --verbose \"...\""
     exit 2
 fi
