@@ -8,7 +8,24 @@ set -euo pipefail
 #   ./start_vm_engine.sh llamacpp  [gguf_path_or_hf_repo] [port]
 #   ./start_vm_engine.sh vllm      [hf_model] [port]
 #   ./start_vm_engine.sh verify    <VM_IP> [port]
+#
+# Flags:
+#   --no-warmup     Skip the inference warm-up (max_tokens=1) in autotest
+#   --verify-only   Skip engine setup; only run autotest against running engine
 # ==============================================================================
+
+# ---------- flag parsing ----------
+NO_WARMUP="${NO_WARMUP:-0}"
+VERIFY_ONLY="${VERIFY_ONLY:-0}"
+ARGS=()
+for arg in "$@"; do
+  case "$arg" in
+    --no-warmup)   NO_WARMUP=1 ;;
+    --verify-only) VERIFY_ONLY=1 ;;
+    *) ARGS+=("$arg") ;;
+  esac
+done
+set -- "${ARGS[@]}"
 
 ENGINE="${1:-}"
 
@@ -108,8 +125,6 @@ print_checklist() {
 }
 
 # ---------- generic autotest ----------
-# Waits up to $2 seconds for $1 (URL) to respond, then validates the body.
-# Returns 0 on success, 1 on failure. Adds checklist entries.
 autotest_generic() {
   local port="$1"
   local wait_secs="${2:-30}"
@@ -176,6 +191,37 @@ autotest_generic() {
   return 0
 }
 
+# ---------- model inference warm-up ----------
+autotest_model_inference() {
+  local port="$1"
+  local model="$2"
+  local max_time="${3:-60}"
+  local primary_ip
+  primary_ip="$(get_primary_ip)"
+
+  if [[ "${NO_WARMUP:-0}" == "1" ]]; then
+    check_add "Model '${model}' inference warm-up (skipped via --no-warmup)" "ok"
+    return 0
+  fi
+
+  local url="http://${primary_ip}:${port}/v1/chat/completions"
+  local payload
+  payload=$(printf '{"model":"%s","messages":[{"role":"user","content":"ping"}],"max_tokens":1}' "$model")
+
+  local body
+  if body="$(curl --noproxy '*' -sS --max-time "$max_time" "$url" \
+      -H "Content-Type: application/json" \
+      -d "$payload" 2>/dev/null)"; then
+    if printf '%s' "$body" | grep -q '"choices"'; then
+      check_add "Model '${model}' responded to inference (max_tokens=1)" "ok"
+    else
+      check_add "Model '${model}' responded to inference (max_tokens=1)" "fail"
+    fi
+  else
+    check_add "Model '${model}' responded to inference (max_tokens=1)" "fail"
+  fi
+}
+
 # ---------- ollama-specific autotest ----------
 autotest_ollama() {
   local port="$1"
@@ -234,11 +280,73 @@ interactive_menu() {
   esac
 }
 
+# ---------- verify-only mode ----------
+# Skips all setup (systemd, restart, pull) and just runs the autotests
+# against the already-running engine.
+run_verify_only() {
+  local engine="$1"
+  local model="${2:-}"
+  local port="${3:-}"
+
+  # Defaults by engine if port not provided
+  case "$engine" in
+    ollama)          port="${port:-11434}" ;;
+    llamacpp|llama-server) port="${port:-8080}" ;;
+    vllm)            port="${port:-8000}" ;;
+    *) echo "Unknown engine '${engine}' for --verify-only"; exit 1 ;;
+  esac
+
+  echo "Verify-only mode: skipping setup, testing ${engine} on port ${port} ..."
+  print_vm_ips
+  print_endpoints "$port"
+  echo
+
+  autotest_generic "$port" 5 || true
+
+  if [[ -n "$model" ]]; then
+    autotest_model_inference "$port" "$model" 60 || true
+  fi
+
+  print_checklist
+}
+
 # ---------- main flow ----------
 if [[ -z "$ENGINE" ]]; then
   interactive_menu
 fi
 
+if [[ "$VERIFY_ONLY" == "1" ]]; then
+  case "$ENGINE" in
+    ollama)
+      MODEL="${MODEL:-${2:-}}"
+      run_verify_only "ollama" "$MODEL" "${PORT:-11434}"
+      ;;
+    llamacpp|llama-server)
+      MODEL_ARG="${MODEL:-${2:-}}"
+      PORT="${PORT:-${3:-8080}}"
+      MODEL_NAME=""
+      if [[ -n "$MODEL_ARG" ]]; then
+        MODEL_NAME="$(basename "$MODEL_ARG")"
+        MODEL_NAME="${MODEL_NAME%.gguf}"
+      fi
+      run_verify_only "llamacpp" "$MODEL_NAME" "$PORT"
+      ;;
+    vllm)
+      MODEL_ARG="${MODEL:-${2:-}}"
+      PORT="${PORT:-${3:-8000}}"
+      run_verify_only "vllm" "$MODEL_ARG" "$PORT"
+      ;;
+    *)
+      echo "Invalid usage."
+      echo "Available engines: ollama | llamacpp | vllm | verify"
+      echo "Flags: --no-warmup | --verify-only"
+      exit 1
+      ;;
+  esac
+  exit 0
+fi
+
+# ---------- normal mode (setup + autotest) ----------
 case "$ENGINE" in
   ollama)
     MODEL="${MODEL:-${2:-}}"
@@ -283,6 +391,10 @@ case "$ENGINE" in
     echo "Running autotest of the published model..."
     autotest_ollama "$PORT" || true
 
+    if [[ -n "${MODEL:-}" ]]; then
+      autotest_model_inference "$PORT" "$MODEL" 60 || true
+    fi
+
     print_checklist
     ;;
 
@@ -296,7 +408,6 @@ case "$ENGINE" in
     echo "Starting llama-server on ${HOST}:${PORT} ..."
     print_endpoints "$PORT"
 
-    # Launch in background so we can autotest, then wait on it
     if [[ -f "$MODEL_ARG" ]]; then
       nohup llama-server -m "$MODEL_ARG" --host "$HOST" --port "$PORT" >/tmp/llamacpp.log 2>&1 &
     else
@@ -309,6 +420,12 @@ case "$ENGINE" in
     echo "Waiting for llama-server to become ready (up to 60s)..."
     echo "Autotesting published model..."
     autotest_generic "$PORT" 60 || true
+
+    if [[ -n "${MODEL_ARG:-}" ]]; then
+      MODEL_NAME="$(basename "$MODEL_ARG")"
+      MODEL_NAME="${MODEL_NAME%.gguf}"
+      autotest_model_inference "$PORT" "$MODEL_NAME" 120 || true
+    fi
 
     print_checklist
 
@@ -337,6 +454,10 @@ case "$ENGINE" in
     echo "Autotesting published model..."
     autotest_generic "$PORT" 120 || true
 
+    if [[ -n "${MODEL_ARG:-}" ]]; then
+      autotest_model_inference "$PORT" "$MODEL_ARG" 120 || true
+    fi
+
     print_checklist
 
     echo
@@ -355,6 +476,7 @@ case "$ENGINE" in
   *)
     echo "Invalid usage."
     echo "Available engines: ollama | llamacpp | vllm | verify"
+    echo "Flags: --no-warmup | --verify-only"
     exit 1
     ;;
 esac
