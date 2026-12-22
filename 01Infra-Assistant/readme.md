@@ -195,6 +195,13 @@ Vamos a publicar el SLM en la **red local**.
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/start_vm_engine.sh)"
 ```
 
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/start_vm_engine1.sh)"
+```
+
+
+
+
 1) Entra a los notebooks oficiales de **Unsloth**:
   
 https://github.com/unslothai/notebooks
