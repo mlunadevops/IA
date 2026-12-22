@@ -233,7 +233,7 @@ Script de instalación guiada de **llm + Ollama + MCP de búsqueda:**
 
 
 ```text
-
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/install-llm-guided.sh)"
 ```
 
 Crear el archivo **(web_search.py)**:
