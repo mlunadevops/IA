@@ -170,7 +170,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 ![Model Install](images1/modelinstall.svg)
 
-El siguiente script te da opciones de **SLM** compatibles con **UNSLOTH** 
+El siguiente script te da opciones de instalacion de **SLM** compatibles con **UNSLOTH** 
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/modelinstall.sh)"
@@ -178,7 +178,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **4.2) **Publicar el SLM, en la red local:****
 
-Vamos a publicar el SLM en la **red local**.
+Una vez instalado vamos a publicar el SLM en la **red local**.
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/start_vm_engine.sh)"
