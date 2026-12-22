@@ -253,7 +253,7 @@ while true; do
 
     if [[ "$SEL" =~ ^[0-9]+$ ]]; then
         if [ "$SEL" -ge 1 ] && [ "$SEL" -le "${#MODEL_ARRAY[@]}" ]; then
-            MODEL="${MODEL_ARRAY[$((SEL-1))]}"
+            MODEL="ollama/${MODEL_ARRAY[$((SEL-1))]}"
             break
         else
             warn "Invalid number '$SEL'."; continue
@@ -341,3 +341,4 @@ else
     echo "  llm -m $MODEL --ta -T MCP --verbose \"$SMOKE_PROMPT\""
     exit 2
 fi
+
