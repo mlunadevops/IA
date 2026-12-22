@@ -181,10 +181,6 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 ```text
 ./start_vm_engine.sh ollama llama3.2:8b
 ```
-Entrenar el **modelo**:
-
--   **Google Colab:** Hasta 12 horas, por sesion.
--   **Kaggle:** 30  horas semanales.
 
 **Publicar el SLM:**
 
@@ -203,6 +199,12 @@ https://github.com/unslothai/notebooks
    **Llama-3.2-3B-Instruct** o **Qwen2.5-7B-Instruct**
 
 ## 5. ENTRENAR AL MODELO:
+
+Entrenar el **modelo**:
+
+-   **Google Colab:** Hasta 12 horas, por sesion.
+-   **Kaggle:** 30  horas semanales.
+
 
 **5.1) Descargar, correr modelo y ver modelos instalados:**
 
