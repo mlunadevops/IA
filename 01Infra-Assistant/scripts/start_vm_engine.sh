@@ -2,166 +2,359 @@
 set -euo pipefail
 
 # ==============================================================================
-# Uso:
-#   ./start_vm_engine.sh ollama    [modelo]
-#   ./start_vm_engine.sh llamacpp  [ruta_gguf_o_hf_repo] [puerto]
-#   ./start_vm_engine.sh vllm      [modelo_hf] [puerto]
-#   ./start_vm_engine.sh verify    <IP_VM> [puerto]
-#
-# Ejemplos:
-#   ./start_vm_engine.sh ollama llama3.2:8b
-#   ./start_vm_engine.sh llamacpp /models/qwen2.5-7b-instruct-q4_k_m.gguf 8080
-#   ./start_vm_engine.sh vllm Qwen/Qwen2.5-7B-Instruct 8000
-#   ./start_vm_engine.sh verify 192.168.1.50 11434
+# Usage:
+#   ./start_vm_engine.sh                       # interactive mode
+#   ./start_vm_engine.sh ollama    [model]
+#   ./start_vm_engine.sh llamacpp  [gguf_path_or_hf_repo] [port]
+#   ./start_vm_engine.sh vllm      [hf_model] [port]
+#   ./start_vm_engine.sh verify    <VM_IP> [port]
 # ==============================================================================
 
 ENGINE="${1:-}"
 
+# ---------- utilities ----------
 print_vm_ips() {
   local ips
   ips="$(hostname -I 2>/dev/null || true)"
-  if [[ -n "$ips" ]]; then
-    echo "IPs detectadas en esta VM: $ips"
-  fi
+  [[ -n "$ips" ]] && echo "IPs detected on this VM: $ips"
 }
 
 get_primary_ip() {
   local ips ip
   ips="$(hostname -I 2>/dev/null || true)"
   for ip in $ips; do
-    if [[ "$ip" != 172.17.* ]]; then
-      echo "$ip"
-      return 0
-    fi
+    [[ "$ip" != 172.17.* ]] && { echo "$ip"; return 0; }
   done
   echo "${ips%% *}"
 }
 
 print_endpoints() {
-  local port="$1"
-  local primary_ip
+  local port="$1" primary_ip
   primary_ip="$(get_primary_ip)"
   if [[ -n "$primary_ip" ]]; then
-    echo "Listo. Endpoint para Unsloth: http://${primary_ip}:${port}/v1"
+    echo "Ready. Endpoint for Unsloth: http://${primary_ip}:${port}/v1"
   else
-    echo "Listo. Endpoint para Unsloth: http://<IP_VM>:${port}/v1"
+    echo "Ready. Endpoint for Unsloth: http://<VM_IP>:${port}/v1"
   fi
 }
 
 verify_endpoint() {
-  local target_ip="$1"
-  local port="$2"
-  local base_url="http://${target_ip}:${port}"
-
-  echo "Verificando conectividad hacia ${base_url} ..."
+  local target_ip="$1" port="$2" base_url="http://${target_ip}:${port}"
+  echo "Verifying connectivity to ${base_url} ..."
   if curl --noproxy '*' -sS --max-time 5 "${base_url}/v1/models" -o /tmp/unsloth_check.out; then
-    echo "OK: ${base_url}/v1/models respondió correctamente."
-    head -c 300 /tmp/unsloth_check.out
-    echo ""
-    rm -f /tmp/unsloth_check.out
-    return 0
+    echo "OK: ${base_url}/v1/models responded successfully."
+    head -c 300 /tmp/unsloth_check.out; echo ""
+    rm -f /tmp/unsloth_check.out; return 0
   fi
-
   if curl --noproxy '*' -sS --max-time 5 "${base_url}/" -o /tmp/unsloth_check.out; then
-    echo "OK: ${base_url}/ respondió correctamente."
-    head -c 300 /tmp/unsloth_check.out
-    echo ""
-    rm -f /tmp/unsloth_check.out
+    echo "OK: ${base_url}/ responded successfully."
+    head -c 300 /tmp/unsloth_check.out; echo ""
+    rm -f /tmp/unsloth_check.out; return 0
+  fi
+  echo "ERROR: No valid response from ${base_url}."
+  rm -f /tmp/unsloth_check.out; return 1
+}
+
+# ---------- engine detection ----------
+detect_engines() {
+  local found=()
+  command -v ollama       >/dev/null 2>&1 && found+=(ollama)
+  command -v llama-server >/dev/null 2>&1 && found+=(llamacpp)
+  command -v vllm         >/dev/null 2>&1 && found+=(vllm)
+  printf '%s\n' "${found[@]}"
+}
+
+# ---------- root permissions ----------
+ensure_root() {
+  if [[ $EUID -eq 0 ]]; then
     return 0
   fi
-
-  echo "ERROR: No se obtuvo respuesta válida de ${base_url} (revisa si el servicio está activo, si la VM tiene red Bridged en Proxmox o si algún firewall bloquea el puerto ${port})."
-  rm -f /tmp/unsloth_check.out
-  return 1
+  echo "This script needs root permissions to:"
+  echo "  - create/update the Ollama systemd override"
+  echo "  - restart the ollama service"
+  echo "  - (if applicable) open ports / manage engine processes"
+  echo
+  echo "You will be prompted for your sudo password..."
+  if ! sudo -v; then
+    echo "ERROR: could not obtain root permissions. Aborting."
+    exit 1
+  fi
+  ( while true; do sudo -n true; sleep 60; kill -0 "$$" 2>/dev/null || exit; done ) &
+  SUDO_KEEPALIVE_PID=$!
+  trap 'kill $SUDO_KEEPALIVE_PID 2>/dev/null || true' EXIT
 }
+
+# ---------- checklist helpers ----------
+CHECK_ITEMS=()
+CHECK_STATUS=()
+
+check_add() {
+  CHECK_ITEMS+=("$1")
+  CHECK_STATUS+=("$2")   # "ok" or "fail"
+}
+
+print_checklist() {
+  echo
+  echo "==================== VERIFICATION CHECKLIST ===================="
+  local i
+  for i in "${!CHECK_ITEMS[@]}"; do
+    if [[ "${CHECK_STATUS[$i]}" == "ok" ]]; then
+      printf "  [✓] %s\n" "${CHECK_ITEMS[$i]}"
+    else
+      printf "  [✗] %s\n" "${CHECK_ITEMS[$i]}"
+    fi
+  done
+  echo "================================================================"
+}
+
+# ---------- generic autotest ----------
+# Waits up to $2 seconds for $1 (URL) to respond, then validates the body.
+# Returns 0 on success, 1 on failure. Adds checklist entries.
+autotest_generic() {
+  local port="$1"
+  local wait_secs="${2:-30}"
+  local primary_ip
+  primary_ip="$(get_primary_ip)"
+
+  if [[ -z "$primary_ip" ]]; then
+    check_add "Primary IP detected" "fail"
+    return 1
+  fi
+  check_add "Primary IP detected: ${primary_ip}" "ok"
+
+  # 1) wait for local endpoint to become ready
+  local local_url="http://127.0.0.1:${port}/v1/models"
+  local elapsed=0
+  local ready=0
+  while (( elapsed < wait_secs )); do
+    if curl --noproxy '*' -sS --max-time 2 "$local_url" -o /tmp/autotest_local.out 2>/dev/null; then
+      ready=1
+      break
+    fi
+    sleep 1
+    elapsed=$((elapsed + 1))
+  done
+
+  if [[ $ready -eq 1 ]]; then
+    check_add "Local endpoint ${local_url} responds (after ${elapsed}s)" "ok"
+  else
+    check_add "Local endpoint ${local_url} responds within ${wait_secs}s" "fail"
+    rm -f /tmp/autotest_local.out
+    return 1
+  fi
+  rm -f /tmp/autotest_local.out
+
+  # 2) published on the real IP
+  local body
+  local pub_url="http://${primary_ip}:${port}/v1/models"
+  if body="$(curl --noproxy '*' -sS --max-time 5 "$pub_url" 2>/dev/null)"; then
+    check_add "Published endpoint ${pub_url} responds" "ok"
+    echo
+    echo "Response (first 300 bytes):"
+    printf '%s' "$body" | head -c 300
+    echo
+    echo
+    if printf '%s' "$body" | grep -q '"object":"list"'; then
+      check_add "Response contains OpenAI-compatible model list" "ok"
+    else
+      check_add "Response contains OpenAI-compatible model list" "fail"
+    fi
+  else
+    check_add "Published endpoint ${pub_url} responds" "fail"
+    return 1
+  fi
+
+  # 3) model count (informative)
+  local model_count
+  model_count="$(printf '%s' "$body" | grep -o '"id":' | wc -l | tr -d ' ')"
+  if [[ "${model_count:-0}" -gt 0 ]]; then
+    check_add "Models available on endpoint: ${model_count}" "ok"
+  else
+    check_add "Models available on endpoint" "fail"
+  fi
+
+  return 0
+}
+
+# ---------- ollama-specific autotest ----------
+autotest_ollama() {
+  local port="$1"
+  autotest_generic "$port" 15 || true
+}
+
+# ---------- interactive menu ----------
+interactive_menu() {
+  mapfile -t engines < <(detect_engines)
+  if [[ ${#engines[@]} -eq 0 ]]; then
+    echo "No engine detected (ollama, llama-server, vllm)."
+    echo "Install at least one and run again."
+    exit 1
+  fi
+
+  echo "Engines detected on this VM:"
+  local i=1
+  for e in "${engines[@]}"; do
+    echo "  $i) $e"
+    i=$((i+1))
+  done
+  read -rp "Select engine [1-${#engines[@]}]: " sel
+  if ! [[ "$sel" =~ ^[0-9]+$ ]] || (( sel < 1 || sel > ${#engines[@]} )); then
+    echo "Invalid selection."; exit 1
+  fi
+  ENGINE="${engines[$((sel-1))]}"
+
+  case "$ENGINE" in
+    ollama)
+      mapfile -t models < <(ollama list 2>/dev/null | awk 'NR>1 {print $1}')
+      if [[ ${#models[@]} -gt 0 ]]; then
+        echo "Ollama models already downloaded:"
+        local j=1
+        for m in "${models[@]}"; do echo "  $j) $m"; j=$((j+1)); done
+        echo "  $j) (other — will run ollama pull)"
+        read -rp "Select model [1-$j]: " msel
+        if [[ "$msel" =~ ^[0-9]+$ ]] && (( msel >= 1 && msel <= ${#models[@]} )); then
+          MODEL="${models[$((msel-1))]}"
+        else
+          read -rp "Model name to download (e.g. qwen3:4b): " MODEL
+        fi
+      else
+        read -rp "No local models. Model to download (e.g. qwen3:4b): " MODEL
+      fi
+      ;;
+    llamacpp)
+      read -rp ".gguf path or HF repo: " MODEL
+      read -rp "Port [8080]: " PORT_INPUT
+      PORT="${PORT_INPUT:-8080}"
+      ;;
+    vllm)
+      read -rp "HF model or local path: " MODEL
+      read -rp "Port [8000]: " PORT_INPUT
+      PORT="${PORT_INPUT:-8000}"
+      ;;
+  esac
+}
+
+# ---------- main flow ----------
+if [[ -z "$ENGINE" ]]; then
+  interactive_menu
+fi
 
 case "$ENGINE" in
   ollama)
-    MODEL="${2:-}"
-    PORT="11434"
+    MODEL="${MODEL:-${2:-}}"
+    PORT="${PORT:-11434}"
+    ensure_root
     export OLLAMA_HOST="0.0.0.0:${PORT}"
 
     print_vm_ips
-    echo "Configurando Ollama con OLLAMA_HOST=${OLLAMA_HOST} ..."
+    echo "Configuring Ollama with OLLAMA_HOST=${OLLAMA_HOST} ..."
 
-    # Si Ollama corre como servicio systemd, intenta actualizar un override para persistencia
     if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files ollama.service >/dev/null 2>&1; then
       sudo mkdir -p /etc/systemd/system/ollama.service.d
-      printf "[Service]\nEnvironment=\"OLLAMA_HOST=0.0.0.0:%s\"\n" "$PORT" | sudo tee /etc/systemd/system/ollama.service.d/override.conf >/dev/null
+      printf "[Service]\nEnvironment=\"OLLAMA_HOST=0.0.0.0:%s\"\n" "$PORT" \
+        | sudo tee /etc/systemd/system/ollama.service.d/override.conf >/dev/null
       sudo systemctl daemon-reload
       sudo systemctl restart ollama.service
       sleep 2
+      check_add "Ollama systemd override applied and service restarted" "ok"
     else
-      # Ejecución directa si no hay servicio systemd
       nohup ollama serve >/tmp/ollama.log 2>&1 &
       sleep 2
+      check_add "Ollama started in background (no systemd unit)" "ok"
     fi
 
     if [[ -n "$MODEL" ]]; then
-      echo "Descargando/cargando modelo '$MODEL' ..."
-      ollama pull "$MODEL"
-    else
-      echo "Consejo: pasa un modelo como segundo argumento para descargarlo, ej.: ./start_vm_engine.sh ollama llama3.2:8b"
+      if ollama list 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx "$MODEL"; then
+        echo "Model '${MODEL}' already downloaded. Skipping pull."
+        check_add "Model '${MODEL}' available locally" "ok"
+      else
+        echo "Downloading model '${MODEL}' ..."
+        if ollama pull "$MODEL"; then
+          check_add "Model '${MODEL}' downloaded" "ok"
+        else
+          check_add "Model '${MODEL}' downloaded" "fail"
+        fi
+      fi
     fi
 
     print_endpoints "$PORT"
+
+    echo
+    echo "Running autotest of the published model..."
+    autotest_ollama "$PORT" || true
+
+    print_checklist
     ;;
 
   llamacpp|llama-server)
-    MODEL_ARG="${2:-}"
-    PORT="${3:-8080}"
+    MODEL_ARG="${MODEL:-${2:-}}"
+    PORT="${PORT:-${3:-8080}}"
     HOST="0.0.0.0"
-
-    if [[ -z "$MODEL_ARG" ]]; then
-      echo "Error: debes indicar la ruta a un archivo .gguf o un repo de Hugging Face."
-      echo "Ejemplo: ./start_vm_engine.sh llamacpp /ruta/modelo.gguf 8080"
-      exit 1
-    fi
-
+    [[ -z "$MODEL_ARG" ]] && { echo "Error: provide a .gguf path or HF repo."; exit 1; }
+    ensure_root
     print_vm_ips
-    echo "Iniciando llama-server en ${HOST}:${PORT} ..."
+    echo "Starting llama-server on ${HOST}:${PORT} ..."
     print_endpoints "$PORT"
 
+    # Launch in background so we can autotest, then wait on it
     if [[ -f "$MODEL_ARG" ]]; then
-      exec llama-server -m "$MODEL_ARG" --host "$HOST" --port "$PORT"
+      nohup llama-server -m "$MODEL_ARG" --host "$HOST" --port "$PORT" >/tmp/llamacpp.log 2>&1 &
     else
-      exec llama-server -hf "$MODEL_ARG" --host "$HOST" --port "$PORT"
+      nohup llama-server -hf "$MODEL_ARG" --host "$HOST" --port "$PORT" >/tmp/llamacpp.log 2>&1 &
     fi
+    SERVER_PID=$!
+    check_add "llama-server launched (PID ${SERVER_PID})" "ok"
+
+    echo
+    echo "Waiting for llama-server to become ready (up to 60s)..."
+    echo "Autotesting published model..."
+    autotest_generic "$PORT" 60 || true
+
+    print_checklist
+
+    echo
+    echo "Server is running in background (PID ${SERVER_PID}). Logs: /tmp/llamacpp.log"
+    echo "Press Ctrl+C to stop and return to shell."
+    wait "$SERVER_PID"
     ;;
 
   vllm)
-    MODEL_ARG="${2:-}"
-    PORT="${3:-8000}"
+    MODEL_ARG="${MODEL:-${2:-}}"
+    PORT="${PORT:-${3:-8000}}"
     HOST="0.0.0.0"
-
-    if [[ -z "$MODEL_ARG" ]]; then
-      echo "Error: debes indicar el modelo de Hugging Face o ruta local."
-      echo "Ejemplo: ./start_vm_engine.sh vllm Qwen/Qwen2.5-7B-Instruct 8000"
-      exit 1
-    fi
-
+    [[ -z "$MODEL_ARG" ]] && { echo "Error: provide an HF model or local path."; exit 1; }
+    ensure_root
     print_vm_ips
-    echo "Iniciando vLLM en ${HOST}:${PORT} ..."
+    echo "Starting vLLM on ${HOST}:${PORT} ..."
     print_endpoints "$PORT"
 
-    exec vllm serve "$MODEL_ARG" --host "$HOST" --port "$PORT"
+    nohup vllm serve "$MODEL_ARG" --host "$HOST" --port "$PORT" >/tmp/vllm.log 2>&1 &
+    SERVER_PID=$!
+    check_add "vLLM launched (PID ${SERVER_PID})" "ok"
+
+    echo
+    echo "Waiting for vLLM to become ready (up to 120s)..."
+    echo "Autotesting published model..."
+    autotest_generic "$PORT" 120 || true
+
+    print_checklist
+
+    echo
+    echo "Server is running in background (PID ${SERVER_PID}). Logs: /tmp/vllm.log"
+    echo "Press Ctrl+C to stop and return to shell."
+    wait "$SERVER_PID"
     ;;
 
   verify)
     TARGET_IP="${2:-}"
     PORT="${3:-11434}"
-
-    if [[ -z "$TARGET_IP" ]]; then
-      echo "Error: indica la IP de la VM. Ejemplo: ./start_vm_engine.sh verify 192.168.1.50 11434"
-      exit 1
-    fi
-
+    [[ -z "$TARGET_IP" ]] && { echo "Error: provide the VM IP."; exit 1; }
     verify_endpoint "$TARGET_IP" "$PORT"
     ;;
 
   *)
-    echo "Uso inválido."
-    echo "Motores disponibles: ollama | llamacpp | vllm | verify"
+    echo "Invalid usage."
+    echo "Available engines: ollama | llamacpp | vllm | verify"
     exit 1
     ;;
 esac
