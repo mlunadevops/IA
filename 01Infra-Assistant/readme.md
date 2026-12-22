@@ -250,8 +250,9 @@ Hay 2 formas de interactuar para RAG:
 **Recomendación:** guárdalo como rag-fortinet.py y úsalo como fallback cuando MCP falle.
 
 ```text
-
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-fortios.sh)"
 ```
+
 
 
 2) Camino B — **Arreglar el MCP para que use ddgs en lugar de duckduckgo-mcp-server:**
