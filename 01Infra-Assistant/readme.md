@@ -63,6 +63,8 @@ Modelos **Pre-entrenados**:
    APIs    APIs    APIs
 ```
 
+**RAG (Retrieval-Augmented Generation):** Técnica de IA que conecta un (LLM) con fuentes de información externas antes de responder, para que no dependa solo de lo que memorizó al entrenarse
+
 ## 3. IMPLEMENTATION:
 
 **Semana 1:**  
