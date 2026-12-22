@@ -280,7 +280,13 @@ Los MCP suelen ejecutarse vía stdio (por ejemplo con npx o uvx). El flujo de co
 
 Este script se utiliza para instalar el gestor de versiones de Node.js (nvm) y, basándose en él, instalar la versión LTS (soporte a largo plazo) de Node.js,
 
-**Node.js:** es un entorno de ejecución de JavaScript del lado del servidor, su función principal es permitir que JavaScript se ejecute fuera del navegador, utilizado para construir aplicaciones web de alto rendimiento y escalables, y diversos servicios de red
+**Node.js:** Entorno de ejecución de JavaScript del lado del servidor, que permite ejecutar JavaScript fuera del navegador,  para construir aplicaciones web de alto rendimiento y escalables, y diversos servicios de red
+
+
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/installnodejs.sh)"
+```
+
 
 ```text
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
