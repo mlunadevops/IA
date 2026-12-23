@@ -219,7 +219,7 @@ Entrenar el **modelo**:
 
 **6.1) Descargar, correr modelo y ver modelos instalados:**
 
-. Usar **llm (CLI de Simon Willison)** Herramienta CLI para hablar con LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web, ejecución de código, etc.) sin necesidad de escribir código. Es la forma más ligera de mantener tu flujo en terminal sin instalar interfaces pesadas:
+. Usar **llm (CLI de Simon Willison)** Herramienta CLI para hablar con LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web, ejecución de código, etc.) sin necesidad de escribir código.
 
 • Instalas la herramienta de línea de comandos **llm** junto con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search o Exa)**.
 
@@ -228,6 +228,14 @@ Entrenar el **modelo**:
 1. Instalar **llm y el conector de Ollama:**
 
 Script de instalación guiada de **llm + Ollama + MCP de búsqueda:**
+
+Es un script interactivo de instalación guiada configura un entorno para usar llm —una herramienta CLI para hablar con modelos de lenguaje desde la terminal— junto con Ollama (modelos locales) y un MCP de búsqueda web (para que el modelo pueda buscar en internet). Está dividido en 4 pasos
+
+- Instalacion de **llm**.
+
+- Conexion de **llm** con ollama.
+
+- Eleccion de MCP de busqueda WEB (DuckDuckGo MCP, websift MCP, etc).
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/install-llm-guided.sh)"
