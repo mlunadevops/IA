@@ -219,17 +219,17 @@ Entrenar el **modelo**:
 
 **6.1) Descargar, correr modelo y ver modelos instalados:**
 
-**llm** Herramienta CLI para hablar con LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web) sin necesidad de escribir código.
+**llm** Herramienta CLI para hablar con LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web).
 
-• Instalar la herramienta de línea de comandos **llm** junto con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search o Exa)**.
+• Instalar **llm** con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search o Exa)**.
 
-• Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web, lee los resultados reales y redacta la respuesta validada.
+• Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web y redacta la respuesta validada.
 
 1. Instalar **llm y el conector de Ollama:**
 
 Script de instalación guiada de **llm + Ollama + MCP de búsqueda:**
 
-Este script interactivo configura un entorno para usar **llm** (herramienta CLI para hablar con LLM desde la terminal— junto con Ollama (modelos locales) y un MCP de búsqueda web) El script está dividido en 3 pasos
+Este script interactivo configura un entorno para usar **llm** con ollama y un MCP de búsqueda web) El script está dividido en 3 pasos
 
 - Instalacion de **llm**.
 
@@ -240,8 +240,8 @@ Este script interactivo configura un entorno para usar **llm** (herramienta CLI 
 ```text
 install-llm-guided.sh
 ├── Instala llm (pipx)
-├── Instala llm-ollama
-├── Instala llm-tools-mcp
+├── Instala llm-ollama (conector)
+├── Instala llm-tools-mcp (Instala MCP)
 └── Crea mcp.json (DuckDuckGo/Brave/websift/free-search)
 ```
 
@@ -250,6 +250,17 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 ```
 
 Probar la conexion con el **MCP:**
+
+```text
+rag-smoke-test.sh
+├── Verifica llm --version (repara si corrupto)
+├── Verifica Ollama (curl /api/tags)
+├── Verifica plugins (reinstala si faltan)
+├── Verifica uvx (instala si falta)
+├── Verifica mcp.json (valida JSON y arranque del MCP)
+├── Lista modelos con tools (selección numerada)
+└── Ejecuta tool call real con aprobación interactiva (y + Enter)
+```
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-smoke-test.sh)"
