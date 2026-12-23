@@ -219,7 +219,7 @@ Entrenar el **modelo**:
 
 **6.1) Instalar llm:** Herramienta CLI para hablar con el LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web). Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web y redacta la respuesta validada
 
-Script Instala **llm** con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search , Exa, DuckDuckGo MCP, websift MCP, etc)**. Proceso del script
+Script (**install-llm-guided.sh**) Instala **llm** con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search , Exa, DuckDuckGo MCP, websift MCP, etc)**. Proceso del script
 
 ```text
 install-llm-guided.sh
@@ -229,11 +229,13 @@ install-llm-guided.sh
 └── Crea mcp.json (DuckDuckGo/Brave/websift/free-search)
 ```
 
+**Script:**
+
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/install-llm-guided.sh)"
 ```
 
-Probar la conexion con el **MCP:**
+Script **rag-smoke-test.sh** prueba la conexion con el **MCP:**  instalado con el script **install-llm-guided.sh**. La relación es de dependencia secuencial:
 
 ```text
 rag-smoke-test.sh
