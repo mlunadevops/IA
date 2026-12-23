@@ -295,6 +295,12 @@ TERMINO="${3:-}"
 ./rag-web1.sh "$PREGUNTA" "qwen2.5:3b" "$QUERY" "$TERMINO"
 ```
 
+O más simple, si solo quieres pasar la pregunta y dejar que el script autodetecte el término y use la pregunta como query:
+
+```text
+./rag-web1.sh "¿Qué significa el error 0x8007052e en Active Directory?"
+```
+
 2) Camino B — **Arreglar el MCP para que use ddgs en lugar de duckduckgo-mcp-server:**
    
 El problema del MCP es que duckduckgo-mcp-server usa httpx/curl_cffi y DuckDuckGo bloquea su patrón. ddgs usa otra librería (primp/curl_cffi con rotación). Puedes:
