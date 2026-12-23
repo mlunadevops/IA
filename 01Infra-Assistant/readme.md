@@ -254,6 +254,26 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 ```
 Busqueda general:
 
+El script **rag-web.sh** es genérico y funcional:
+
+✅ Funciona para FortiOS (-37 → Permission denied)
+
+✅ Funciona para Active Directory (0x8007052e → The user name or password is incorrect)
+
+✅ Autodetecta el término clave en la pregunta/query
+
+✅ Itera sobre URLs hasta encontrar el que contiene el término
+
+✅ Usa requests (evita bloqueo de filtro de red)
+
+✅ Prueba múltiples backends de búsqueda (yahoo, bing, google)
+
+✅ Responde en español sin alucinar (se ciñe al contexto)
+
+✅ Funciona con qwen2.5:3b (rápido) y qwen3:4b (mejor razonamiento, con /no_think)
+
+El pipeline RAG local está completo y validado para cualquier tema documentado en tablas o páginas web accesibles.
+
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-web.sh)"
 ```
