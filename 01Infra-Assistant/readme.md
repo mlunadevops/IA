@@ -217,7 +217,7 @@ Entrenar el **modelo**:
 
 ## 6. APLICAR RAG AL MODELO:
 
-**6.1) Instalar llm:** Herramienta CLI para hablar con el LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web). Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web y redacta la respuesta validada
+**6.1) Instalar llm:** Herramienta CLI para hablar con el modelo desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web). Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web y redacta la respuesta validada
 
 Script (**install-llm-guided.sh**) Instala **llm** con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search , Exa, DuckDuckGo MCP, websift MCP, etc)**. Proceso del script
 
@@ -235,7 +235,7 @@ install-llm-guided.sh
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/install-llm-guided.sh)"
 ```
 
-Script **rag-smoke-test.sh** prueba la conexion con el **MCP:**  instalado con el script **install-llm-guided.sh**. La relación es de dependencia secuencial:
+**6.2)** Script **rag-smoke-test.sh** prueba la conexion con el **MCP:**  instalado con el script **install-llm-guided.sh**:
 
 ```text
 rag-smoke-test.sh
@@ -252,7 +252,8 @@ rag-smoke-test.sh
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-smoke-test.sh)"
 ```
 
-Hay 2 formas de interactuar para RAG:
+
+**6.3)** Hay 2 formas de interactuar para RAG:
 
 1) Camino A — **Usar ddgs + ollama directamente** (como el siguiente script):
 
