@@ -252,6 +252,26 @@ rag-smoke-test.sh
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-smoke-test.sh)"
 ```
 
+Script orquestador:
+
+```text
+#!/usr/bin/env bash
+# setup-rag.sh
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+"$SCRIPT_DIR/install-llm-guided.sh"
+"$SCRIPT_DIR/rag-smoke-test.sh"
+```
+
+Así tienes lo mejor de ambos mundos:
+
+Instalador para setup inicial (una vez).
+
+Smoke test para validar/reparar cuando quieras.
+
+Orquestador para hacer todo de una vez si estás provisionando una máquina nueva.
+
 
 **6.3)** Hay 2 formas de interactuar para RAG:
 
