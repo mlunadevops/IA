@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  modellinstall7.sh  —  Ollama Model Installer & Optimizer
+#  modellinstall.sh  —  Ollama Model Installer & Optimizer
 #  Supports 3B–14B models, hardware-aware recommendations, Modelfile tuning
-#  v2.2 — Default System Prompt embedded (Cisco/Fortinet/Linux/Bash/PS/Logs)
+#  v2.3 — Fixed unbound variable in embedded DEFAULT_SYS_PROMPT (\$ escaped)
 # =============================================================================
 set -euo pipefail
 
@@ -130,9 +130,6 @@ compute_tier() {
     echo ""
 }
 
-# -----------------------------------------------------------------------------
-# Model catalog (3B–14B) — ALL entries have official Unsloth bnb-4bit repos
-# -----------------------------------------------------------------------------
 declare -A MODELS=(
     ["1"]="qwen2.5:3b|Qwen 2.5 3B|2.00|unsloth/Qwen2.5-3B-Instruct-bnb-4bit|Fast general & multilingual 3B model, easy to fine-tune"
     ["2"]="qwen2.5-coder:3b|Qwen 2.5 Coder 3B|2.00|unsloth/Qwen2.5-Coder-3B-Instruct-bnb-4bit|Code & CLI specialist (ideal for Cisco IOS/XE & scripts)"
@@ -277,7 +274,8 @@ default_net_name() {
 
 # -----------------------------------------------------------------------------
 # Default System Prompt embedded (Cisco / Fortinet / Linux / Bash / PowerShell / Logs)
-# Press Enter at the SYSTEM prompt prompt to use this automatically.
+# IMPORTANT: literal $ must be escaped as \$ because the string uses double quotes
+# and `set -u` is active. escape_for_modelfile() re-escapes for the Modelfile.
 # -----------------------------------------------------------------------------
 DEFAULT_SYS_PROMPT="You are a Senior Network & Infrastructure Engineer with 15+ years of hands-on experience. Your core domains are Cisco (IOS/IOS-XE/NX-OS, routing, switching, VPN), Fortinet (FortiGate/FortiOS, policies, IPsec/SSL VPN, SD-WAN, logs), Linux administration (Bash scripting, networking, systemd, permissions, SSH), Windows/PowerShell automation, and Log Analysis (syslog, Windows Event Logs, FortiGate/Cisco logs).
 
@@ -291,8 +289,8 @@ STRICT OPERATIONAL RULES:
    - Fix: Copy-pasteable commands or config snippets.
    - Validation: How to verify the resolution.
 4. SCRIPTING STANDARDS:
-   - Bash: Always use set -euo pipefail, quote all variables (\"$VAR\"), validate inputs, and check exit codes.
-   - PowerShell: Use $ErrorActionPreference = 'Stop', prefer native cmdlets, and validate parameters.
+   - Bash: Always use set -euo pipefail, quote all variables (\"\$VAR\"), validate inputs, and check exit codes.
+   - PowerShell: Use \$ErrorActionPreference = 'Stop', prefer native cmdlets, and validate parameters.
    - NEVER use eval, Invoke-Expression on untrusted input, or plaintext passwords in command lines.
    - For copying/transfer: remember scp does NOT accept passwords as arguments; assume SSH keys or state sshpass only as a last-resort note.
 5. LOG ANALYSIS: Extract timestamps, source/dest IPs, ports, usernames, action/error codes. Correlate events across sources. Separate symptoms from root cause. If logs are truncated, state exactly what debug or event output is needed next.
