@@ -2,14 +2,10 @@
 # =============================================================================
 #  modellinstall7.sh  —  Ollama Model Installer & Optimizer
 #  Supports 3B–14B models, hardware-aware recommendations, Modelfile tuning
-#  v2.0 — Bugs fixed, robustness improved
+#  v2.1 — cogito:14b removed; 14B entries now Unsloth-compatible
 # =============================================================================
 set -euo pipefail
 
-# -----------------------------------------------------------------------------
-# FIX #1: TMP_MODELFILE/cleanup eran un no-op (variable nunca asignada).
-# Ahora usamos un array de archivos temporales y los limpiamos de verdad.
-# -----------------------------------------------------------------------------
 declare -a TMP_FILES=()
 cleanup() {
     local f
@@ -19,11 +15,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# -----------------------------------------------------------------------------
-# Helpers
-# -----------------------------------------------------------------------------
 trim() {
-    # FIX #5: reemplaza `echo "$x" | xargs` (frágil con comillas/backslashes)
     local s="$1"
     s="${s#"${s%%[![:space:]]*}"}"
     s="${s%"${s##*[![:space:]]}"}"
@@ -42,9 +34,6 @@ require_ollama() {
     fi
 }
 
-# -----------------------------------------------------------------------------
-# Hardware detection
-# -----------------------------------------------------------------------------
 detect_hardware() {
     CPU_MODEL=$(awk -F': ' '/model name/{gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}' /proc/cpuinfo 2>/dev/null || echo "Unknown")
     CPU_CORES=$(nproc 2>/dev/null || echo "?")
@@ -71,7 +60,6 @@ detect_hardware() {
     RAM_GB=$(awk -v mb="$RAM_MB" 'BEGIN{printf "%.1f", mb/1024}')
     AVAIL_RAM_GB=$(awk -v mb="$AVAIL_RAM_MB" 'BEGIN{printf "%.1f", mb/1024}')
 
-    # Resolve Ollama models directory
     if [[ -n "${OLLAMA_MODELS:-}" ]]; then
         OLLAMA_DIR="$OLLAMA_MODELS"
     elif [[ -d "/usr/share/ollama/.ollama/models" ]]; then
@@ -82,8 +70,6 @@ detect_hardware() {
         OLLAMA_DIR="/"
     fi
 
-    # FIX #2: fallback "0" bloqueaba la descarga si df fallaba.
-    # Usamos "999" (desconocido => no bloquear) y validamos antes.
     DISK_AVAIL_GB=$(df -BG "$OLLAMA_DIR" 2>/dev/null | awk 'NR==2{gsub(/[^0-9]/,"",$4); print $4}' || echo "999")
     DISK_AVAIL_GB=${DISK_AVAIL_GB:-999}
 }
@@ -102,10 +88,6 @@ print_hardware() {
     echo ""
 }
 
-# -----------------------------------------------------------------------------
-# Baseline checks
-# -----------------------------------------------------------------------------
-# FIX #10: MIN_RAM_MB alineado con el mensaje (6.0 GB = 6144 MB)
 check_baseline() {
     MIN_RAM_MB=6144
 
@@ -124,12 +106,9 @@ check_baseline() {
     echo "✅ Hardware meets baseline for 3B–4B SLMs (x86_64 CPU, ≥ 6.0 GB RAM)."
 }
 
-# -----------------------------------------------------------------------------
-# Hardware tier & recommendation engine
-# -----------------------------------------------------------------------------
 compute_tier() {
     if [[ "$AVX_LEVEL" -eq 2 && "$AVAIL_RAM_MB" -ge 14000 ]]; then
-        HW_TIER="Tier A+ (AVX2 + ≥14GB Free RAM) — Ready for 14B tool-calling models (plus 3B–8B)"
+        HW_TIER="Tier A+ (AVX2 + ≥14GB Free RAM) — Ready for 14B Unsloth QLoRA models (plus 3B–8B)"
         RECOMMENDED_TAGS=("qwen2.5-coder:14b" "qwen3:14b" "qwen3:4b")
         DEFAULT_CTX=8192
     elif [[ "$AVX_LEVEL" -eq 2 && "$AVAIL_RAM_MB" -ge 6500 ]]; then
@@ -152,10 +131,9 @@ compute_tier() {
 }
 
 # -----------------------------------------------------------------------------
-# Model catalog (3B–14B)
-# FIX #8: Gemma 4 repo corregido a `-unsloth-bnb-4bit` (convención Unsloth)
-# FIX #9: Repos de 14B documentados explícitamente; los que no tienen repo
-#         oficial Unsloth se marcan como "Ollama library only" (no inventado).
+# Model catalog (3B–14B) — ALL entries have official Unsloth bnb-4bit repos
+# Removed: cogito:14b (no Unsloth support)
+# Added note: 14B models are Unsloth QLoRA-ready for fine-tuning workflows
 # -----------------------------------------------------------------------------
 declare -A MODELS=(
     ["1"]="qwen2.5:3b|Qwen 2.5 3B|2.00|unsloth/Qwen2.5-3B-Instruct-bnb-4bit|Fast general & multilingual 3B model, easy to fine-tune"
@@ -172,12 +150,10 @@ declare -A MODELS=(
     ["12"]="deepseek-r1:7b|DeepSeek R1 7B|4.70|unsloth/DeepSeek-R1-Distill-Qwen-7B-bnb-4bit|Step-by-step reasoning (BGP, IPsec VPN, complex troubleshooting)"
     ["13"]="qwen3:8b|Qwen 3 8B|5.20|unsloth/Qwen3-8B-unsloth-bnb-4bit|Newer hybrid Qwen reasoning/instruct model (supports /no_think)"
     ["14"]="mistral:7b|Mistral 7B|4.10|unsloth/mistral-7b-instruct-v0.3-bnb-4bit|Lighter 7B (~600MB less RAM), fast CPU inference & log summaries"
-    ["15"]="qwen2.5-coder:14b|Qwen 2.5 Coder 14B|9.00|Ollama library only (no official Unsloth bnb-4bit)|Top 14B for real device tool calling, CLI, Netmiko/Ansible & JSON schemas"
-    ["16"]="qwen3:14b|Qwen 3 14B|9.30|Ollama library only (no official Unsloth bnb-4bit)|Strong multi-step troubleshooting (OSPF/BGP/VRF) with tool support"
-    ["17"]="cogito:14b|Cogito 14B|9.00|Ollama library only (no official Unsloth bnb-4bit)|Alternative 14B with tool support & instruction adherence for diagnostics"
+    ["15"]="qwen2.5-coder:14b|Qwen 2.5 Coder 14B [Unsloth QLoRA Ready]|9.00|unsloth/Qwen2.5-Coder-14B-Instruct-bnb-4bit|Top 14B for device tool calling, CLI, Netmiko/Ansible & JSON schemas. Fine-tune with Unsloth, export GGUF, import to Ollama"
+    ["16"]="qwen3:14b|Qwen 3 14B [Unsloth QLoRA Ready]|9.30|unsloth/Qwen3-14B-bnb-4bit|Strong multi-step troubleshooting (OSPF/BGP/VRF) with tool support. Fine-tune with Unsloth, export GGUF, import to Ollama"
 )
 
-# FIX #4: normalización correcta de tags instalados (incluye :latest)
 get_installed_norm() {
     ollama list 2>/dev/null | awk 'NR>1 {print $1}' | while IFS= read -r t; do
         printf '%s\n' "${t%:latest}"
@@ -188,7 +164,7 @@ list_models() {
     local installed_norm
     installed_norm=$(get_installed_norm || true)
 
-    echo ">>> Available Models (3B–8B Unsloth-ready + 14B Network Agents):"
+    echo ">>> Available Models (3B–14B, ALL Unsloth-compatible for QLoRA fine-tuning):"
     echo ""
     for key in $(printf '%s\n' "${!MODELS[@]}" | sort -n); do
         IFS='|' read -r tag name size_gb unsloth_repo desc <<< "${MODELS[$key]}"
@@ -235,14 +211,9 @@ prompt_model_choice() {
     done
 }
 
-# -----------------------------------------------------------------------------
-# Download with safeguards
-# -----------------------------------------------------------------------------
 download_model() {
     local tag="$1" name="$2" size_gb="$3"
 
-    # FIX #3: estimación de RAM más realista para modelos ≥7B
-    # Base: pesos (size_gb) + KV cache + overhead. Para 14B añadimos 2.5GB extra.
     local est_ram_mb
     if awk -v g="$size_gb" 'BEGIN{exit !(g >= 7)}'; then
         est_ram_mb=$(awk -v g="$size_gb" 'BEGIN{printf "%d", g*1024 + 2560}')
@@ -278,16 +249,12 @@ download_model() {
     fi
 }
 
-# -----------------------------------------------------------------------------
-# Modelfile helpers
-# -----------------------------------------------------------------------------
-# FIX #7: escape robusto para SYSTEM (", \, $, `)
 escape_for_modelfile() {
     local s="$1"
-    s="${s//\\/\\\\}"   # backslash first
-    s="${s//\"/\\\"}"   # double quote
-    s="${s//\$/\\\$}"   # dollar
-    s="${s//\`/\\\`}"   # backtick
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//\$/\\\$}"
+    s="${s//\`/\\\`}"
     printf '%s' "$s"
 }
 
@@ -302,19 +269,14 @@ write_modelfile() {
             echo "SYSTEM \"$(escape_for_modelfile "$sys_prompt")\""
         fi
     } > "$outfile"
-    # FIX #1: registrar el archivo temporal para limpieza real
     TMP_FILES+=("$outfile")
 }
 
-# FIX #6: nombre por defecto coherente: "qwen2.5:3b" -> "qwen2.5-3b-net"
 default_net_name() {
     local t="${1//:/-}"
     printf '%s-net' "$t"
 }
 
-# -----------------------------------------------------------------------------
-# Interactive optimization flow
-# -----------------------------------------------------------------------------
 DEFAULT_SYS_PROMPT="You are a senior network engineer specializing in troubleshooting (Cisco IOS XE, OSPF, BGP, VLANs, MTU). Respond directly, in a structured way, and with exact CLI commands."
 
 create_optimized_variant() {
@@ -337,7 +299,6 @@ create_optimized_variant() {
     opt_choice=$(trim "$opt_choice")
 
     if [[ ! "$opt_choice" =~ ^[Yy]$ ]]; then
-        # Offer pure-SYSTEM Modelfile instead
         echo ""
         read -rp "Do you want to create a default system prompt (SYSTEM) in a Modelfile for '$base_tag'? (y/N): " sys_only
         sys_only=$(trim "$sys_only")
@@ -375,7 +336,6 @@ create_optimized_variant() {
         return 0
     fi
 
-    # Full optimization flow
     local opt_threads
     if [[ "$CPU_CORES" =~ ^[0-9]+$ && "$CPU_CORES" -ge 4 ]]; then
         opt_threads=$((CPU_CORES - 1))
@@ -385,7 +345,6 @@ create_optimized_variant() {
 
     local def_opt_name="${base_tag//:/-}-opt"
 
-    # 1) Name
     while true; do
         read -rp "1) Custom model name [default: $def_opt_name]: " input_name
         input_name=$(trim "$input_name")
@@ -394,7 +353,6 @@ create_optimized_variant() {
         echo "❌ Invalid name. Use only letters, numbers, dots, dashes, underscores, or colons."
     done
 
-    # 2) Temperature
     echo ""
     echo "   Temperature guide: [0.1] Strict/Deterministic (CLI, Cisco, code) | [0.5] Balanced | [0.8] Creative"
     while true; do
@@ -407,7 +365,6 @@ create_optimized_variant() {
         echo "❌ Invalid value. Enter a number between 0.0 and 1.0 (e.g., 0.1)."
     done
 
-    # 3) Context window
     echo ""
     echo "   Context guide: [2048] Fast & low RAM | [4096] Balanced | [8192] Long docs/RAG (uses more RAM)"
     while true; do
@@ -420,7 +377,6 @@ create_optimized_variant() {
         echo "❌ Invalid value. Enter an integer between 512 and 32768 (e.g., 2048)."
     done
 
-    # 4) System prompt
     echo ""
     read -rp "4) Do you want to create a default system prompt (SYSTEM) for this model? (y/N): " sys_choice
     sys_choice=$(trim "$sys_choice")
@@ -455,9 +411,6 @@ create_optimized_variant() {
     fi
 }
 
-# -----------------------------------------------------------------------------
-# Main
-# -----------------------------------------------------------------------------
 main() {
     echo ">>> Checking that Ollama is available..."
     require_ollama
