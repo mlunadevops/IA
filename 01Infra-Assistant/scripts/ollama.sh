@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # ollama.sh
-# Instala/verifica Ollama, opcionalmente lo expone en la red local, y valida la API.
-# Idempotente: reejecutable sin romper nada.
+# Installs/verifies Ollama, optionally exposes it on the local network,
+# and validates the API. Idempotent: safe to re-run.
 #
-# Variables de entorno opcionales:
-#   EXPOSE_CHOICE=y|n   # salta la pregunta interactiva de exposición en red
-#   FORCE_REINSTALL=1    # fuerza reinstalar Ollama aunque ya esté (no recomendado)
+# Optional environment variables:
+#   EXPOSE_CHOICE=y|n   # skip the interactive exposure prompt
+#   FORCE_REINSTALL=1    # force reinstall Ollama even if already installed
 
 set -euo pipefail
 
@@ -22,7 +22,7 @@ FORCE_REINSTALL="${FORCE_REINSTALL:-0}"
 echo ">>> Installing/verifying prerequisites and Ollama..."
 
 # ─────────────────────────────────────────────────────────────
-# 0. Verificar systemd (requisito para el resto del script)
+# 0. Verify systemd is available (required for the rest of the script)
 # ─────────────────────────────────────────────────────────────
 if ! command -v systemctl &> /dev/null || ! systemctl --version &> /dev/null; then
     die "systemd is not available. This script requires systemd to manage the Ollama service.
@@ -30,7 +30,7 @@ if ! command -v systemctl &> /dev/null || ! systemctl --version &> /dev/null; th
 fi
 
 # ─────────────────────────────────────────────────────────────
-# 1. Prerequisitos del sistema (curl, ca-certificates, zstd)
+# 1. System prerequisites (curl, ca-certificates, zstd)
 # ─────────────────────────────────────────────────────────────
 MISSING_PKGS=()
 if ! command -v curl &> /dev/null; then
@@ -46,7 +46,7 @@ fi
 if [ "${#MISSING_PKGS[@]}" -gt 0 ]; then
     if command -v apt-get &> /dev/null; then
         echo ">>> Installing missing prerequisites: ${MISSING_PKGS[*]}..."
-        # No abortar si apt-get update falla por red/repo caído; usar listas cacheadas
+        # Do not abort if apt-get update fails (network/repo issues); use cached lists
         sudo apt-get update -y || warn "apt-get update failed; continuing with cached lists"
         if ! sudo apt-get install -y "${MISSING_PKGS[@]}"; then
             die "Failed to install prerequisites: ${MISSING_PKGS[*]}"
@@ -60,7 +60,7 @@ else
 fi
 
 # ─────────────────────────────────────────────────────────────
-# 2. Instalar Ollama (idempotente)
+# 2. Install Ollama (idempotent)
 # ─────────────────────────────────────────────────────────────
 if command -v ollama &> /dev/null && [ "$FORCE_REINSTALL" != "1" ]; then
     ok "Ollama is already installed: $(ollama --version 2>/dev/null || true)"
@@ -73,24 +73,24 @@ else
     curl -fsSL https://ollama.com/install.sh | sh
 fi
 
-# Verificar que el binario quedó en PATH antes de continuar con systemd
+# Verify the binary is on PATH before touching systemd
 if ! command -v ollama &> /dev/null; then
     die "ollama binary not found after install. Check PATH (e.g. export PATH=\$PATH:/usr/local/bin)."
 fi
 ok "ollama binary found at $(command -v ollama)"
 
 # ─────────────────────────────────────────────────────────────
-# 3. Decidir exposición en red local (interactivo o por variable)
+# 3. Decide local-network exposure (interactive or via env var)
 # ─────────────────────────────────────────────────────────────
 echo ""
 EXPOSE_CHOICE="${EXPOSE_CHOICE:-}"
 if [ -z "$EXPOSE_CHOICE" ]; then
-    # No abortar si read recibe EOF (modo no interactivo / CI)
+    # Do not abort on EOF (non-interactive / CI mode)
     read -r -p "Do you want to expose Ollama on the local network (0.0.0.0:11434)? [y/N]: " expose_choice || expose_choice="n"
 else
     expose_choice="$EXPOSE_CHOICE"
 fi
-expose_choice="${expose_choice,,}" # normalizar a minúsculas
+expose_choice="${expose_choice,,}" # normalize to lowercase
 
 OVERRIDE_DIR="/etc/systemd/system/ollama.service.d"
 OVERRIDE_FILE="${OVERRIDE_DIR}/override.conf"
@@ -112,7 +112,7 @@ else
 fi
 
 # ─────────────────────────────────────────────────────────────
-# 4. Reload systemd y arrancar/reiniciar el servicio
+# 4. Reload systemd and start/restart the service
 # ─────────────────────────────────────────────────────────────
 echo ">>> Starting/restarting ollama service..."
 sudo systemctl daemon-reload
@@ -120,7 +120,7 @@ sudo systemctl enable --now ollama
 sudo systemctl restart ollama
 
 # ─────────────────────────────────────────────────────────────
-# 5. Esperar a que la API responda (hasta 30s)
+# 5. Wait for the API to respond (up to 30s)
 # ─────────────────────────────────────────────────────────────
 echo ">>> Waiting for the API to respond..."
 API_READY=false
@@ -133,7 +133,7 @@ for i in {1..30}; do
 done
 
 # ─────────────────────────────────────────────────────────────
-# 6. Verificación final del servicio y la API
+# 6. Final service and API verification
 # ─────────────────────────────────────────────────────────────
 echo ">>> Verifying..."
 if ! systemctl is-active --quiet ollama || [ "$API_READY" = false ]; then
@@ -142,7 +142,7 @@ if ! systemctl is-active --quiet ollama || [ "$API_READY" = false ]; then
     exit 1
 fi
 
-# Parseo robusto del JSON (sin depender de grep sobre formato específico)
+# Robust JSON parsing (no fragile grep on JSON formatting)
 API_VERSION=$(curl -fsS http://127.0.0.1:11434/api/version 2>/dev/null | python3 -c "
 import json,sys
 try:
@@ -153,7 +153,7 @@ except Exception:
 ok "Ollama is ready. Server version: ${API_VERSION}"
 
 # ─────────────────────────────────────────────────────────────
-# 7. Verificar que realmente escucha en 0.0.0.0 si se expuso
+# 7. Verify it is actually listening on 0.0.0.0 if exposed
 # ─────────────────────────────────────────────────────────────
 if [ "$EXPOSE_ENABLED" = true ]; then
     if command -v ss &> /dev/null && ss -tlnp 2>/dev/null | grep -q ':11434.*0\.0\.0\.0'; then
@@ -166,7 +166,7 @@ if [ "$EXPOSE_ENABLED" = true ]; then
 fi
 
 # ─────────────────────────────────────────────────────────────
-# 8. Detectar IP DHCP si está expuesto en la red local
+# 8. Detect DHCP IP if exposed on the local network
 # ─────────────────────────────────────────────────────────────
 if [ "$EXPOSE_ENABLED" = true ]; then
     DEFAULT_IFACE=$(ip -4 route show default 2>/dev/null | awk '{print $5}' | head -n1 || true)
