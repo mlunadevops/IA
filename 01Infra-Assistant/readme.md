@@ -217,25 +217,9 @@ Entrenar el **modelo**:
 
 ## 6. APLICAR RAG AL MODELO:
 
-**6.1) Descargar, correr modelo y ver modelos instalados:**
+**6.1) Instalar llm:** Herramienta CLI para hablar con el LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web). Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web y redacta la respuesta validada
 
-**llm** Herramienta CLI para hablar con LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web).
-
-• Instalar **llm** con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search o Exa)**.
-
-• Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web y redacta la respuesta validada.
-
-1. Instalar **llm y el conector de Ollama:**
-
-Script de instalación guiada de **llm + Ollama + MCP de búsqueda:**
-
-Este script interactivo configura un entorno para usar **llm** con ollama y un MCP de búsqueda web) El script está dividido en 3 pasos
-
-- Instalacion de **llm**.
-
-- Conexion de **llm** con **ollama**.
-
-- Eleccion de MCP de busqueda WEB **(DuckDuckGo MCP, websift MCP, etc)**.
+Script Instala **llm** con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search , Exa, DuckDuckGo MCP, websift MCP, etc)**. Proceso del script
 
 ```text
 install-llm-guided.sh
