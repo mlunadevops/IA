@@ -278,6 +278,10 @@ El pipeline RAG local está completo y validado para cualquier tema documentado 
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-web.sh)"
 ```
 
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-web1.sh)"
+```
+
 
 2) Camino B — **Arreglar el MCP para que use ddgs en lugar de duckduckgo-mcp-server:**
    
