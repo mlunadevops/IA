@@ -282,6 +282,18 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/rag-web1.sh)"
 ```
 
+PROMPT:
+
+```text
+# Uso:
+#   ./rag-web1.sh "¿Qué significa X?" "qwen2.5:3b" "X Y Z" "X"
+
+PREGUNTA="$1"
+QUERY="${2:-$PREGUNTA}"
+TERMINO="${3:-}"
+
+./rag-web1.sh "$PREGUNTA" "qwen2.5:3b" "$QUERY" "$TERMINO"
+```
 
 2) Camino B — **Arreglar el MCP para que use ddgs en lugar de duckduckgo-mcp-server:**
    
