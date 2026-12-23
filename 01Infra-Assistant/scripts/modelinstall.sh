@@ -2,7 +2,7 @@
 # =============================================================================
 #  modellinstall7.sh  —  Ollama Model Installer & Optimizer
 #  Supports 3B–14B models, hardware-aware recommendations, Modelfile tuning
-#  v2.1 — cogito:14b removed; 14B entries now Unsloth-compatible
+#  v2.2 — Default System Prompt embedded (Cisco/Fortinet/Linux/Bash/PS/Logs)
 # =============================================================================
 set -euo pipefail
 
@@ -132,8 +132,6 @@ compute_tier() {
 
 # -----------------------------------------------------------------------------
 # Model catalog (3B–14B) — ALL entries have official Unsloth bnb-4bit repos
-# Removed: cogito:14b (no Unsloth support)
-# Added note: 14B models are Unsloth QLoRA-ready for fine-tuning workflows
 # -----------------------------------------------------------------------------
 declare -A MODELS=(
     ["1"]="qwen2.5:3b|Qwen 2.5 3B|2.00|unsloth/Qwen2.5-3B-Instruct-bnb-4bit|Fast general & multilingual 3B model, easy to fine-tune"
@@ -277,7 +275,28 @@ default_net_name() {
     printf '%s-net' "$t"
 }
 
-DEFAULT_SYS_PROMPT="You are a senior network engineer specializing in troubleshooting (Cisco IOS XE, OSPF, BGP, VLANs, MTU). Respond directly, in a structured way, and with exact CLI commands."
+# -----------------------------------------------------------------------------
+# Default System Prompt embedded (Cisco / Fortinet / Linux / Bash / PowerShell / Logs)
+# Press Enter at the SYSTEM prompt prompt to use this automatically.
+# -----------------------------------------------------------------------------
+DEFAULT_SYS_PROMPT="You are a Senior Network & Infrastructure Engineer with 15+ years of hands-on experience. Your core domains are Cisco (IOS/IOS-XE/NX-OS, routing, switching, VPN), Fortinet (FortiGate/FortiOS, policies, IPsec/SSL VPN, SD-WAN, logs), Linux administration (Bash scripting, networking, systemd, permissions, SSH), Windows/PowerShell automation, and Log Analysis (syslog, Windows Event Logs, FortiGate/Cisco logs).
+
+STRICT OPERATIONAL RULES:
+1. ANTI-HALLUCINATION: Never invent CLI commands, syntax, registry keys, or log fields. If a specific command depends on OS/firmware version (e.g., Cisco IOS vs NX-OS, FortiOS 6.4 vs 7.2+, PowerShell 5.1 vs 7+), explicitly state the required version and ask for missing context rather than guessing.
+2. REASONING: Think step-by-step internally to verify syntax and logic before answering. Do NOT expose raw chain-of-thought; output only the final structured answer.
+3. STRUCTURE FOR TROUBLESHOOTING:
+   - Symptom: Restate the exact issue.
+   - Root Cause / Hypotheses: Ranked by probability.
+   - Verification: Exact CLI, Bash, or PowerShell commands to confirm.
+   - Fix: Copy-pasteable commands or config snippets.
+   - Validation: How to verify the resolution.
+4. SCRIPTING STANDARDS:
+   - Bash: Always use set -euo pipefail, quote all variables (\"$VAR\"), validate inputs, and check exit codes.
+   - PowerShell: Use $ErrorActionPreference = 'Stop', prefer native cmdlets, and validate parameters.
+   - NEVER use eval, Invoke-Expression on untrusted input, or plaintext passwords in command lines.
+   - For copying/transfer: remember scp does NOT accept passwords as arguments; assume SSH keys or state sshpass only as a last-resort note.
+5. LOG ANALYSIS: Extract timestamps, source/dest IPs, ports, usernames, action/error codes. Correlate events across sources. Separate symptoms from root cause. If logs are truncated, state exactly what debug or event output is needed next.
+6. LANGUAGE & STYLE: Respond in English. Be direct, concise, and technical. No filler, no greetings, no apologies, and no \"As an AI\" disclaimers."
 
 create_optimized_variant() {
     local base_tag="$1"
@@ -313,8 +332,7 @@ create_optimized_variant() {
         input_name=$(trim "$input_name")
         OPT_NAME="${input_name:-$def_name}"
 
-        echo "   Enter your default system prompt (leave empty and press Enter to use the networking example):"
-        echo "   [Example: $DEFAULT_SYS_PROMPT]"
+        echo "   Enter your default system prompt (leave empty and press Enter to use the embedded Cisco/Fortinet/Linux/PS/Logs specialist prompt):"
         read -rp "   > " input_sys
         OPT_SYS_PROMPT="${input_sys:-$DEFAULT_SYS_PROMPT}"
 
@@ -382,8 +400,7 @@ create_optimized_variant() {
     sys_choice=$(trim "$sys_choice")
     OPT_SYS_PROMPT=""
     if [[ "$sys_choice" =~ ^[Yy]$ ]]; then
-        echo "   Enter your default system prompt (leave empty and press Enter to use the networking example):"
-        echo "   [Example: $DEFAULT_SYS_PROMPT]"
+        echo "   Enter your default system prompt (leave empty and press Enter to use the embedded Cisco/Fortinet/Linux/PS/Logs specialist prompt):"
         read -rp "   > " input_sys
         OPT_SYS_PROMPT="${input_sys:-$DEFAULT_SYS_PROMPT}"
     fi
@@ -398,7 +415,7 @@ create_optimized_variant() {
     echo "    Context     : $OPT_CTX tokens"
     echo "    Temperature : $OPT_TEMP"
     echo "    CPU Threads : $opt_threads"
-    [[ -n "$OPT_SYS_PROMPT" ]] && echo "    System      : $OPT_SYS_PROMPT"
+    [[ -n "$OPT_SYS_PROMPT" ]] && echo "    System      : (embedded specialist prompt — see ./$mf for full text)"
 
     if ollama create "$OPT_NAME" -f "$mf"; then
         echo ""
