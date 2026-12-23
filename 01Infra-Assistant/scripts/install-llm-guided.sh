@@ -1,11 +1,38 @@
 #!/usr/bin/env bash
 # install-llm-guided.sh
-# Guía interactiva para instalar llm, conectar con Ollama y elegir un MCP de búsqueda web.
+# Guía interactiva e IDEMPOTENTE para instalar llm, conectar con Ollama
+# y elegir un MCP de búsqueda web.
+#
+# Reejecutable: si algo ya está instalado, lo detecta y no falla.
+# Uso:
+#   ./install-llm-guided.sh
+#
+# Variables de entorno opcionales:
+#   FORCE_REINSTALL=1   # fuerza reinstalar llm aunque ya esté
 
-set -e
+set -euo pipefail
 
 # ─────────────────────────────────────────────────────────────
-# 1. Instalación aislada de llm
+# Helpers
+# ─────────────────────────────────────────────────────────────
+die()  { echo "❌ $*" >&2; exit 1; }
+warn() { echo "⚠️  $*" >&2; }
+ok()   { echo "✅ $*"; }
+info() { echo "ℹ️  $*"; }
+
+FORCE_REINSTALL="${FORCE_REINSTALL:-0}"
+
+# Verificar si un comando está disponible
+have() { command -v "$1" &> /dev/null; }
+
+# Verificar si un plugin de llm está instalado
+llm_plugin_installed() {
+    local name="$1"
+    llm plugins 2>/dev/null | grep -qi "$name"
+}
+
+# ─────────────────────────────────────────────────────────────
+# 1. Instalación aislada de llm (idempotente)
 # ─────────────────────────────────────────────────────────────
 
 echo ""
@@ -22,19 +49,55 @@ echo ""
 read -rp "Press Enter to continue (or Ctrl+C to cancel)..."
 echo ""
 
-sudo apt install -y python3-pip
-sudo apt install -y pipx
-pipx install llm
-pipx ensurepath
-source ~/.bashrc
-llm --version
+# 1a. python3-pip (idempotente: apt install es idempotente)
+if ! have pip3 && ! have pip; then
+    info "python3-pip not found. Installing..."
+    sudo apt install -y python3-pip
+    ok "python3-pip installed"
+else
+    ok "python3-pip already installed"
+fi
 
-echo ""
-echo "✅ llm has been installed successfully."
+# 1b. pipx (idempotente)
+if ! have pipx; then
+    info "pipx not found. Installing..."
+    sudo apt install -y pipx
+    ok "pipx installed"
+else
+    ok "pipx already installed: $(pipx --version 2>/dev/null | head -n1)"
+fi
+
+# 1c. llm (idempotente)
+if have llm && [ "$FORCE_REINSTALL" != "1" ]; then
+    LLM_VER=$(llm --version 2>&1 | head -n1 || true)
+    ok "llm already installed: $LLM_VER"
+    info "Set FORCE_REINSTALL=1 to force reinstall."
+elif have llm && [ "$FORCE_REINSTALL" = "1" ]; then
+    info "FORCE_REINSTALL=1 — reinstalling llm..."
+    pipx uninstall llm &> /dev/null 2>&1 || true
+    pipx install llm
+    ok "llm reinstalled"
+else
+    info "llm not found. Installing..."
+    pipx install llm
+    ok "llm installed"
+fi
+
+# 1d. PATH de pipx (idempotente)
+pipx ensurepath &> /dev/null 2>&1 || true
+export PATH="$HOME/.local/bin:$PATH"
+
+# 1e. Verificar que llm funciona
+if ! llm --version &> /dev/null; then
+    die "llm is installed but not runnable. Check your PATH:
+     export PATH=\"\$HOME/.local/bin:\$PATH\"
+     llm --version"
+fi
+ok "llm is runnable: $(llm --version 2>&1 | head -n1)"
 echo ""
 
 # ─────────────────────────────────────────────────────────────
-# 2. Conexión con Ollama
+# 2. Conexión con Ollama (idempotente)
 # ─────────────────────────────────────────────────────────────
 
 echo "════════════════════════════════════════════════════════════"
@@ -45,20 +108,41 @@ echo "Ollama lets you run language models locally on your machine."
 echo "The 'llm-ollama' plugin connects llm to those local models,"
 echo "so you can use them without sending data to the cloud."
 echo ""
-read -rp "Do you want to connect llm to Ollama? [y/N]: " CONNECT_OLLAMA
 
-if [[ "$CONNECT_OLLAMA" =~ ^[Yy]$ ]]; then
-    llm install llm-ollama
-    echo ""
-    echo "✅ llm is now connected to Ollama."
+# 2a. Detectar si llm-ollama ya está instalado
+OLLAMA_PLUGIN_PRESENT=0
+if llm_plugin_installed "llm-ollama"; then
+    OLLAMA_PLUGIN_PRESENT=1
+    ok "llm-ollama plugin already installed"
+fi
+
+# 2b. Preguntar solo si no está instalado
+if [ "$OLLAMA_PLUGIN_PRESENT" -eq 0 ]; then
+    read -rp "Do you want to connect llm to Ollama? [y/N]: " CONNECT_OLLAMA
+    if [[ "$CONNECT_OLLAMA" =~ ^[Yy]$ ]]; then
+        info "Installing llm-ollama..."
+        if llm install llm-ollama; then
+            ok "llm is now connected to Ollama"
+        else
+            warn "llm install llm-ollama failed. You can retry manually."
+        fi
+    else
+        info "Skipping Ollama connection."
+    fi
 else
-    echo ""
-    echo "⏭️  Skipping Ollama connection."
+    # Ya está instalado: opcionalmente verificar que funciona
+    if llm ollama models &> /dev/null 2>&1; then
+        ok "llm-ollama works and sees Ollama models"
+    else
+        warn "llm-ollama is installed but 'llm ollama models' failed."
+        warn "  • Is Ollama running?  sudo systemctl start ollama"
+        warn "  • Or reinstall:        llm install --upgrade llm-ollama"
+    fi
 fi
 echo ""
 
 # ─────────────────────────────────────────────────────────────
-# 3. Selección de MCP de búsqueda web
+# 3. Selección de MCP de búsqueda web (idempotente)
 # ─────────────────────────────────────────────────────────────
 
 echo "════════════════════════════════════════════════════════════"
@@ -75,40 +159,66 @@ echo "  3) websift MCP             — Free, no API key, DuckDuckGo + page fetch
 echo "  4) free-search-mcp         — Free, no API key, multi-engine"
 echo "  5) Skip for now"
 echo ""
+
+# 3a. Detectar si ya hay un mcp.json configurado
+MCP_CONFIG="$HOME/.llm-tools-mcp/mcp.json"
+MCP_EXISTING=""
+if [ -f "$MCP_CONFIG" ]; then
+    MCP_EXISTING=$(python3 -c "
+import json,sys
+try:
+    d = json.load(open('$MCP_CONFIG'))
+    print(','.join(d.get('mcpServers', {}).keys()))
+except Exception:
+    print('')
+" 2>/dev/null || true)
+    if [ -n "$MCP_EXISTING" ]; then
+        ok "Existing MCP config found: $MCP_EXISTING"
+        info "You can keep it by choosing 5 (Skip), or replace it."
+    fi
+fi
+
 read -rp "Enter your choice [1-5]: " MCP_CHOICE
+
+# 3b. Plugin llm-tools-mcp (idempotente, solo si se va a configurar un MCP)
+if [ "$MCP_CHOICE" != "5" ] && [ "$MCP_CHOICE" =~ ^[1-4]$ ]; then
+    if llm_plugin_installed "llm-tools-mcp"; then
+        ok "llm-tools-mcp plugin already installed"
+    else
+        info "Installing llm-tools-mcp..."
+        llm install llm-tools-mcp
+        ok "llm-tools-mcp installed"
+    fi
+fi
 
 case "$MCP_CHOICE" in
     1)
         echo ""
-        echo "Installing DuckDuckGo MCP..."
+        echo "Configuring DuckDuckGo MCP..."
         echo "This server lets the model search the web via DuckDuckGo."
         echo "No API key is required."
         echo ""
-        # Instalar el plugin MCP para llm (llm-tools-mcp) y configurar duckduckgo
-        llm install llm-tools-mcp
-        # Crear configuración de MCP
         mkdir -p ~/.llm-tools-mcp
         cat > ~/.llm-tools-mcp/mcp.json <<'MCPJSON'
 {
   "mcpServers": {
     "duckduckgo": {
       "command": "uvx",
-      "args": ["duckduckgo-mcp", "serve"]
+      "args": ["duckduckgo-mcp-server"]
     }
   }
 }
 MCPJSON
-        echo "✅ DuckDuckGo MCP configured."
+        ok "DuckDuckGo MCP configured"
         ;;
     2)
         echo ""
-        echo "Installing Brave Search MCP..."
+        echo "Configuring Brave Search MCP..."
         echo "Brave Search requires an API key (free tier available at"
         echo "https://brave.com/search/api/)."
         echo ""
         read -rp "Enter your BRAVE_API_KEY (or leave empty to skip): " BRAVE_KEY
         if [[ -n "$BRAVE_KEY" ]]; then
-            llm install llm-tools-mcp
             mkdir -p ~/.llm-tools-mcp
             cat > ~/.llm-tools-mcp/mcp.json <<MCPJSON
 {
@@ -123,18 +233,17 @@ MCPJSON
   }
 }
 MCPJSON
-            echo "✅ Brave Search MCP configured."
+            ok "Brave Search MCP configured"
         else
-            echo "⏭️  Skipped (no API key provided)."
+            info "Skipped (no API key provided)."
         fi
         ;;
     3)
         echo ""
-        echo "Installing websift MCP..."
+        echo "Configuring websift MCP..."
         echo "websift is free, requires no API key, and provides"
         echo "both DuckDuckGo search and web page fetching."
         echo ""
-        llm install llm-tools-mcp
         mkdir -p ~/.llm-tools-mcp
         cat > ~/.llm-tools-mcp/mcp.json <<'MCPJSON'
 {
@@ -146,15 +255,14 @@ MCPJSON
   }
 }
 MCPJSON
-        echo "✅ websift MCP configured."
+        ok "websift MCP configured"
         ;;
     4)
         echo ""
-        echo "Installing free-search-mcp..."
+        echo "Configuring free-search-mcp..."
         echo "free-search-mcp is free, requires no API key, and"
         echo "aggregates multiple search engines (DuckDuckGo, Mojeek, Bing)."
         echo ""
-        llm install llm-tools-mcp
         mkdir -p ~/.llm-tools-mcp
         cat > ~/.llm-tools-mcp/mcp.json <<'MCPJSON'
 {
@@ -166,15 +274,15 @@ MCPJSON
   }
 }
 MCPJSON
-        echo "✅ free-search-mcp configured."
+        ok "free-search-mcp configured"
         ;;
     5)
         echo ""
-        echo "⏭️  Skipping MCP setup. You can add one later."
+        info "Skipping MCP setup. Existing config (if any) kept."
         ;;
     *)
         echo ""
-        echo "⚠️  Invalid choice. Skipping MCP setup."
+        warn "Invalid choice. Skipping MCP setup."
         ;;
 esac
 
@@ -194,6 +302,9 @@ echo "  llm -m llama3.2:latest 'Explain quantum computing'"
 echo ""
 echo "If you configured an MCP, you can activate its tools with:"
 echo "  llm --ta -T MCP 'search for FortiOS return code -37'"
+echo ""
+echo "Verify the full RAG pipeline with:"
+echo "  ./rag-smoke-test.sh"
 echo ""
 echo "Run 'llm --help' for more options."
 echo ""
