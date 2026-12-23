@@ -273,17 +273,7 @@ Smoke test para validar/reparar cuando quieras.
 Orquestador para hacer todo de una vez si estás provisionando una máquina nueva.
 
 
-
-
-
-
-
-
-
-
-
-
-
+------------------------------------------------------------------------------------------------------------------------
 
 
 **6.3)** Hay 2 formas de interactuar para RAG:
