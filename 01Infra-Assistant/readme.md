@@ -229,13 +229,13 @@ Entrenar el **modelo**:
 
 Script de instalación guiada de **llm + Ollama + MCP de búsqueda:**
 
-Es un script interactivo de instalación guiada configura un entorno para usar llm —una herramienta CLI para hablar con modelos de lenguaje desde la terminal— junto con Ollama (modelos locales) y un MCP de búsqueda web (para que el modelo pueda buscar en internet). Está dividido en 4 pasos
+Este script interactivo de instalación guiada configura un entorno para usar llm —una herramienta CLI para hablar con modelos de lenguaje desde la terminal— junto con Ollama (modelos locales) y un MCP de búsqueda web (para que el modelo pueda buscar en internet). El script está dividido en 3 pasos
 
 - Instalacion de **llm**.
 
-- Conexion de **llm** con ollama.
+- Conexion de **llm** con **ollama**.
 
-- Eleccion de MCP de busqueda WEB (DuckDuckGo MCP, websift MCP, etc).
+- Eleccion de MCP de busqueda WEB **(DuckDuckGo MCP, websift MCP, etc)**.
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/install-llm-guided.sh)"
