@@ -219,11 +219,11 @@ Entrenar el **modelo**:
 
 **6.1) Descargar, correr modelo y ver modelos instalados:**
 
-. Usar **llm (CLI de Simon Willison)** Herramienta CLI para hablar con LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web, ejecución de código, etc.) sin necesidad de escribir código.
+**llm** Herramienta CLI para hablar con LLM desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web) sin necesidad de escribir código.
 
-• Instalas la herramienta de línea de comandos **llm** junto con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search o Exa)**.
+• Instalar la herramienta de línea de comandos **llm** junto con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search o Exa)**.
 
-• Cuando haces una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web, lee los resultados reales y redacta la respuesta validada.
+• Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web, lee los resultados reales y redacta la respuesta validada.
 
 1. Instalar **llm y el conector de Ollama:**
 
