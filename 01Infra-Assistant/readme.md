@@ -219,10 +219,11 @@ Entrenar el **modelo**:
 
 1) Instala https://anythingllm.com/download.
 2) Configura Anythingllm y apuntalo a tu LLM:
+2.1) Configurar el proveedor de LLM 
 
 ![Configuing Anything LLM 1](images/Anythingllm.png)
 
-
+1.1) 
 ![Configuing Anything LLM 2](images/Anythingllm1.png)
 
 3) 
