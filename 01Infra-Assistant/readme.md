@@ -225,7 +225,14 @@ Entrenar el **modelo**:
 
 ![Configuing Anything LLM 1](images/Anythingllm.png)
 
-1.1) 
+2.2) Configurar el embededed, pero antes instalarlo en el servidor OLLAMA:
+
+```text
+ollama pull nomic-embed-text
+```
+
+
+
 ![Configuing Anything LLM 2](images/Anythingllm1.png)
 
 3) 
