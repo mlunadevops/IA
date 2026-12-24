@@ -217,6 +217,21 @@ Entrenar el **modelo**:
 
 ## 6. APLICAR RAG AL MODELO:
 
+```text
+Usuario pregunta
+    ↓
+[RAG] Recuperar fragmentos relevantes de documentación oficial de FortiOS
+    ↓
+[LLM] Generar comandos basándose en la documentación recuperada (no desde memoria)
+    ↓
+[Guard] Verificación programática: ¿la sintaxis es válida? ¿el comando existe?
+    ↓
+    ├─ Pasa → Salida (con número de versión y fuente de documentación)
+    └─ No pasa → Devolver diagnóstico de error + reintentar (máx. 2 veces)
+```
+
+    
+
 **6.1) Instalar llm:** Herramienta CLI para hablar con el modelo desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web). Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web y redacta la respuesta validada
 
 Script (**install-llm-guided.sh**) Instala **llm** con el conector **llm-ollama** y un plugin de búsqueda web **(como Tavily, Brave Search , Exa, DuckDuckGo MCP, websift MCP, etc)**. Proceso del script
