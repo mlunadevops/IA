@@ -218,7 +218,9 @@ Entrenar el **modelo**:
 ## 6. APLICAR RAG AL MODELO:
 
 1) Instala https://anythingllm.com/download.
+
 2) Configura Anythingllm y apuntalo a tu LLM:
+
 2.1) Configurar el proveedor de LLM 
 
 ![Configuing Anything LLM 1](images/Anythingllm.png)
