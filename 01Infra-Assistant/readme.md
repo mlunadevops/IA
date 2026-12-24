@@ -220,7 +220,10 @@ Entrenar el **modelo**:
 1) Instala https://anythingllm.com/download.
 2) Configura Anythingllm y apuntalo a tu LLM:
 
-![Model Install](images/Anythingllm.png)
+![Configuing Anything LLM 1](images/Anythingllm.png)
+
+
+![Configuing Anything LLM 2](images/Anythingllm1.png)
 
 3) 
 
