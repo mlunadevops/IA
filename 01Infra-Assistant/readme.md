@@ -217,6 +217,15 @@ Entrenar el **modelo**:
 
 ## 6. APLICAR RAG AL MODELO:
 
+1) Instala https://anythingllm.com/download.
+2) Configura Anythingllm y apuntalo a tu LLM:
+
+3) 
+
+
+
+
+
 ```text
 Usuario pregunta
     ↓
@@ -235,8 +244,6 @@ Usuario pregunta
  1) Construir una base de conocimiento RAG de documentación:
 
     Buscar proyectos de código abierto que hacen esto, ej,: **fortinet-docs-mcp** rastrea e indexa la referencia CLI de **FortiOS 7.6.4**
-
-    Lo que necesitas hacer:
 
 1.1) Rastrear la documentación oficial de CLI de FortiOS de tu versión (7.4.4) (docs.fortinet.com).
 
@@ -283,6 +290,20 @@ Fuente: FortiOS 7.4 CLI Reference, sección firewall ssl-ssh-profile
 ## Hipótesis y recomendaciones (generadas por IA, requieren verificación)
 Según los logs, la causa más probable es...
 ```
+
+Capa RAG: usa RAGBench (Ollama + sqlite/chroma, modo offline) o AIAR (con LLM-as-judge + grounding loop)
+
+Capa de verificación: escribe tu propia verificación de sintaxis CLI. La fuente de datos es tu documentación CLI rastreada (parseada en lista de objetos + parámetros), implementación en Python:
+
+Verificar si el objeto existe
+
+Verificar si el parámetro existe
+
+Verificar compatibilidad de versión
+
+Bucle de reparación: usa el Verdict de AIAR o implementación propia, máximo 2-3 reintentos, si falla rechazar y pasar a revisión manual
+
+Salida con citas: fuerza al LLM a generar source_id para cada comando, verifica que el source_id existe en el almacén de documentos
    
 
 **6.1) Instalar llm:** Herramienta CLI para hablar con el modelo desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web). Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web y redacta la respuesta validada
