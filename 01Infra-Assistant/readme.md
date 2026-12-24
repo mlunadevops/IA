@@ -229,8 +229,61 @@ Usuario pregunta
     ├─ Pasa → Salida (con número de versión y fuente de documentación)
     └─ No pasa → Devolver diagnóstico de error + reintentar (máx. 2 veces)
 ```
+ 
+ Pasos de implementacion especificos:
+ 
+ 1) Construir una base de conocimiento RAG de documentación:
 
+    Buscar proyectos de código abierto que hacen esto, ej,: **fortinet-docs-mcp** rastrea e indexa la referencia CLI de **FortiOS 7.6.4**
+
+    Lo que necesitas hacer:
+
+1.1) Rastrear la documentación oficial de CLI de FortiOS de tu versión (7.4.4) (docs.fortinet.com).
+
+1.2) Indexar en una base de datos vectorial **(ChromaDB o SQLite)**.
+
+1.3) Al hacer una pregunta, primero recuperar los fragmentos de comandos relevantes.
+
+2) Agregar guard de verificación programática: verificar la sintaxis, objetos y versiones.
+
+```text
+def guard_fortios_command(cmd, target_version="7.4.4"):
+    # 1. Verificar si el objeto existe
+    if not object_exists_in_docs(cmd.object):
+        return False, f"Objeto {cmd.object} no existe en FortiOS {target_version}"
     
+    # 2. Verificar si el parámetro existe
+    for param in cmd.params:
+        if not param_exists_in_docs(cmd.object, param):
+            return False, f"Parámetro {param} no existe en {cmd.object}"
+    
+    # 3. Verificar disponibilidad de versión
+    if cmd.min_version > target_version:
+        return False, f"Este comando requiere FortiOS {cmd.min_version}+"
+    
+    return True, "OK"
+```
+
+3)  Bucle de reparación (máximo 2 reintentos): Cuando el guard falla, devolver el diagnóstico de error al modelo, permitir que corrija. La investigación demuestra que el bucle de reparación tiene una tasa de éxito del 73.3% en la primera reparación de esquemas complejos
+
+```text
+El comando que generaste tiene los siguientes problemas:
+- Objeto `config ssl ssh profile` no existe. El objeto correcto es `config firewall ssl-ssh-profile`.
+- El parámetro `set ssl-inspection disable` no existe en el perfil `ssl-ssh-profile`.
+Por favor, corrige según la documentación oficial.
+```
+
+4)   Salida obligatoria con citas y separación de "recomendaciones":
+
+```text
+## Comandos de verificación (de la documentación oficial)
+Fuente: FortiOS 7.4 CLI Reference, sección firewall ssl-ssh-profile
+[S1] `show full-configuration firewall ssl-ssh-profile "deep-inspection"`
+
+## Hipótesis y recomendaciones (generadas por IA, requieren verificación)
+Según los logs, la causa más probable es...
+```
+   
 
 **6.1) Instalar llm:** Herramienta CLI para hablar con el modelo desde la terminal. Conecta con proveedores de LLM (OpenAI, Ollama, Anthropic…) y herramientas (búsqueda web). Al hacer una pregunta, el **llm** decide si necesita buscar en internet, ejecuta la consulta en la web y redacta la respuesta validada
 
