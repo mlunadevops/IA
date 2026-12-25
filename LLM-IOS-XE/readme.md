@@ -50,6 +50,14 @@ ollama create mi-modelo-q4 -f Modelfile --quantize q4_K_M
 **GGUF (GPT-Generated Unified Format:**. Formato de archivo binario **(.gguf)** diseñado para guardar y ejecutar modelos de IA (LLMs) de forma local en PC, sin necesidad de GPU. En lugar de tener muchos archivos sueltos (configuración, diccionario de palabras, pesos por partes), GGUF lo empaqueta todo en un solo archivo listo para usar por programas como **Ollama, LM Studio o llama.cpp.**
 
 
+ Para crear archivos **.gguf (el estándar):**
+
+• **llama.cpp (llama-quantize):** Es la herramienta de referencia. Primero convierte el modelo original de Hugging Face (.safetensors en FP16/BF16) a un .gguf sin comprimir usando el script convert_hf_to_gguf.py, y luego lo comprime al nivel deseado (por ejemplo, Q4_K_M o Q8_0) con el binario llama-quantize. También permite usar una matriz de importancia (imatrix) para conservar mejor la precisión en cuantizaciones bajas.
+
+• **Unsloth:** Ideal si acabas de hacer fine-tuning o quieres exportar directamente desde Python. Permite guardar el modelo entrenado directamente en formatos GGUF (incluyendo cuantizaciones dinámicas propias como UD-Q4_K_XL) con una sola línea de código.
+
+• **Hugging Face Spaces (GGUF-my-repo):** Si no quieres compilar ni gastar RAM local en la conversión, existen espacios web oficiales en Hugging Face donde pegas el enlace del modelo original, eliges la cuantización y el servidor genera el archivo .gguf por ti.
+
 **Nota:** Por ejemplo un LLM de 7B luego de cuantizar pesaria pesaria como 3.5Gb y vendria en un archivo  GGUF.
 
 
