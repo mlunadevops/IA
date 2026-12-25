@@ -218,9 +218,13 @@ AnythingLLM puede simplificar la infraestructura de "RAG + MCP":
 
 Componente	                     Función
 Modo Query:              Fuerza al modelo a responder solo con contenido de documentos cargados (plantillas IOS-XE verificadas)
+
 MCP nativo:	             Carga el servidor MCP de GNS3 vía **anythingllm_mcp_servers.json**
+
 RAG configurable:	     Estrategia **"Accuracy Optimized"**, contexto 4-6 fragmentos, reranking
+
 Ollama integration:	     Apunta a **http://127.0.0.1:11434**, modelo **sentinel-strict**
+
 Limitación:              AnythingLLM no reemplaza la validación determinista. No intercepta valores inventados ni comandos fuera de alcance. La combinación práctica es: AnythingLLM se encarga de orquestación y recuperación; tu script Python se encarga de la validación posterior (verificar formato de comandos, detectar valores inventados, verificar que no se excedió el alcance solicitado).
 
 
