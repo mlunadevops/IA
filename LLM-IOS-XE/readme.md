@@ -62,12 +62,30 @@ ollama run sentinel-strict
 ollama show sentinel-strict --modelfile
 ```
 
-En la salida debe aparecer la línea SYSTEM "You are a Cisco IOS-XE...". Si no aparece, el ollama create no aplicó el SYSTEM correctamente
+En la salida debe aparecer la línea SYSTEM **"You are a Cisco IOS-XE..."**. Si no aparece, el ollama create no aplicó el SYSTEM correctamente.
 
-**3.2) Verify the installation**
+## 4. Capa de orquestación en Python:
 
-Verify that it was installed correctly by running:
+**4.1)** Crear el archivo **orchestrator.py**
 
 ```text
-pyats --help
+cat > orchestrator.py << 'EOF'
+import re
+
+def strip_thought(text: str) -> str:
+    text = re.sub(r'<thought>.*?</thought>', '', text, flags=re.DOTALL)
+    text = re.sub(r'<thought>.*', '', text, flags=re.DOTALL)
+    return text.strip()
+
+# ... aquí va el resto: llamada a Ollama, llamada al MCP de GNS3, etc.
+EOF
 ```
+
+**4.2)** Aplicar el filtro **strip_thought:**
+
+El modelo Sentinel-NX emite un bloque **<thought>...</thought>** antes de la configuración. Este bloque es un artefacto fijo de entrenamiento (siempre dice lo mismo sobre "enrutamiento interno entre dos routers"), no razonamiento real, y no debe llegar a la capa de ejecución de GNS3, por lo cual sera filtrado.
+
+```text
+
+```
+Dónde aplicarlo: justo después de recibir la respuesta de Ollama y antes de parsear la configuración o enviarla al MCP de GNS3.
