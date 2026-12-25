@@ -20,9 +20,9 @@
 Desplegar el modelo **Sentinel-NX (Qwen2.5-Coder-3B fine-tuned para Cisco IOS-XE)** con un system prompt estricto, y construir una capa de orquestación en Python que filtre artefactos y descomponga tareas por dispositivo antes de enviar configuración al servidor MCP de GNS3.
 
 
-## 2. Topology and BGP Neighbor Establishment
+## 2. Topology
 
-![BGP WEIGTH](images/01Topologia.jpg)
+![Arquitectura](images/01Topologia.jpg)
 
 Arquitectura de referencia:
 
