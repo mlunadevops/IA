@@ -15,9 +15,8 @@
 
 ## 1. Introduction and Theoretical Framework
 
-Desplegar el modelo Sentinel-NX (Qwen2.5-Coder-3B fine-tuned para Cisco IOS-XE) con un system prompt estricto, y construir una capa de orquestación en Python que filtre artefactos y descomponga tareas por dispositivo antes de enviar configuración al servidor MCP de GNS3.
+Desplegar el modelo **Sentinel-NX (Qwen2.5-Coder-3B fine-tuned para Cisco IOS-XE)** con un system prompt estricto, y construir una capa de orquestación en Python que filtre artefactos y descomponga tareas por dispositivo antes de enviar configuración al servidor MCP de GNS3.
 
-**pyATS =** The infrastructure for organizing, running, and reporting automated network tests in a professional way.
 
 ## 2. Topology and BGP Neighbor Establishment
 
@@ -25,19 +24,22 @@ Desplegar el modelo Sentinel-NX (Qwen2.5-Coder-3B fine-tuned para Cisco IOS-XE) 
 
 ## 3. IMPLEMENTATION:
 
-**Parts 1 and 2:** Create a Python virtual environment (venv).
-We are going to create an "isolated space" to install pyATS without affecting the VM's base system.
+**3.1):** Preparación del modelo en Ollama.
 
-**1.1) Create the working folder and enter it::**
+Esto descarga la **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
 
 ```text
-python3 -m venv csr1kv
+ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
 ```
 
-**1.2) Enter the virtual environment:**
+**3.2) Crear archivo Modelfile:**
 
 ```text
-cd csr1kv
+cat > Modelfile << 'EOF'
+FROM hf.co/tnadmin/Sentinel-NX:Q8_0
+SYSTEM "You are a Cisco IOS-XE configuration assistant. Output only strict, valid configuration for exactly what is requested. Do not invent values. Do not add descriptions, no shutdown, spanning-tree, or anything not explicitly requested."
+PARAMETER temperature 0
+EOF
 ```
 
 **Part 3:** Use the pyATS Testing Library
