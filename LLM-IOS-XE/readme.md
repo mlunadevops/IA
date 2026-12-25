@@ -40,6 +40,9 @@ Como saber si un modelo esta Cuantizado, puedes calcularlo multiplicando el núm
 • **Cuantizado a 4 bits (Q4)** Pesa aproximadamente la mitad de sus parámetros. (Ejemplo: un 8B pesa ~4.5 - 5 GB).
 
 
+**GGUF (GPT-Generated Unified Format:**. Formato de archivo binario **(.gguf)** diseñado para guardar y ejecutar modelos de IA (LLMs) de forma local en PC, sin necesidad de GPU.
+
+
 ## 2. Topology
 
 ![Arquitectura](images/01Topologia.jpg)
