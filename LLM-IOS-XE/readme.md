@@ -121,7 +121,10 @@ Principio de diseño: **no confiar en que el modelo 3B "se discipline" por sí s
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
 ```
 
-**3.1):** Preparación del modelo en Ollama.
+
+
+
+**3.3):** Preparación del modelo en Ollama.
 
 Esto descarga y corre el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
 
