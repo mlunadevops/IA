@@ -11,7 +11,9 @@
 | :--- | :--- | :--- |
 | **01** | [Claude & n8n AI Agents](./case-01-Google-Auth/) | Agentes Claude . |
 
-[Herramientas Terraform](https://spacelift.io/blog/terraform-tools)
+[Herramientas Terraform](https://huggingface.co/Qwen/Qwen2.5-Coder-3B)
+
+
 
 ## 1. Introduction and Theoretical Framework
 
