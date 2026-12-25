@@ -22,6 +22,30 @@ Desplegar el modelo **Sentinel-NX (Qwen2.5-Coder-3B fine-tuned para Cisco IOS-XE
 
 ![BGP WEIGTH](images/01Topologia.jpg)
 
+Arquitectura de referencia:
+
+```text
+[Usuario]
+    ↓
+[orchestrator.py]
+    ├── strip_thought()                    ← filtra <thought>...</thought>
+    ├── construir prompt por dispositivo   ← Opción A: una llamada por router
+    ├── llamar a Ollama (sentinel-strict)
+    ├── strip_thought(respuesta)
+    ├── validación determinista            ← verificar que solo contenga lo solicitado
+    └── enviar config al MCP Server de GNS3
+```
+
+Principio de diseño: no confiar en que el modelo 3B "se discipline" por sí solo. La confiabilidad se construye con cuatro capas superpuestas:
+
+System prompt estricto (sentinel-strict) → reduce explicaciones y comandos no solicitados
+
+Filtro strip_thought → elimina artefactos de razonamiento
+
+Descomposición por dispositivo → reduce carga cognitiva del modelo 3B
+
+Validación determinista → rechaza valores inventados y comandos fuera de alcance.
+
 ## 3. IMPLEMENTATION:
 
 **3.1):** Preparación del modelo en Ollama.
@@ -88,4 +112,27 @@ El modelo Sentinel-NX emite un bloque **<thought>...</thought>** antes de la con
 ```text
 
 ```
+
 Dónde aplicarlo: justo después de recibir la respuesta de Ollama y antes de parsear la configuración o enviarla al MCP de GNS3.
+
+**4.3)** Descomponer tareas por dispositivo:**
+
+En lugar de pedir "configura R1 y R2" en una sola llamada, divide la tarea en una llamada por dispositivo:
+
+```text
+def build_device_prompt(device_name, interface, ip, mask, router_id, area="0"):
+    return f"""Configura OSPF área {area} en {device_name}.
+Interfaz: {interface}
+IP: {ip} {mask}
+Process ID: 1
+Router ID: {router_id}
+Solo genera la configuración de {device_name}, no incluyas otro dispositivo."""
+
+# Llamada 1: R1
+prompt_r1 = build_device_prompt("R1", "GigabitEthernet1/0", "10.0.0.1", "255.255.255.252", "1.1.1.1")
+config_r1 = strip_thought(call_sentinel(prompt_r1))
+
+# Llamada 2: R2
+prompt_r2 = build_device_prompt("R2", "GigabitEthernet1/0", "10.0.0.2", "255.255.255.252", "2.2.2.2")
+config_r2 = strip_thought(call_sentinel(prompt_r2))
+```
