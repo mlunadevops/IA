@@ -36,7 +36,9 @@ Ejemplo de  **cuantización:**
 Como saber si un modelo esta Cuantizado, puedes calcularlo multiplicando el número de parámetros (en miles de millones) por los bytes que ocupa cada parámetro:
 
 • **Sin cuantizar (FP16 / 16 bits):** Pesa aproximadamente el doble de sus parámetros. (Ejemplo: un modelo de 8B pesa ~16 GB).
+
 • **Cuantizado a 8 bits (Q8):** Pesa aproximadamente lo mismo que sus parámetros. (Ejemplo: un 8B pesa ~8.5 GB).
+
 • **Cuantizado a 4 bits (Q4)** Pesa aproximadamente la mitad de sus parámetros. (Ejemplo: un 8B pesa ~4.5 - 5 GB).
 
 Se puede Cuantizar un modelo directamente desde ollama, ejemplo:
