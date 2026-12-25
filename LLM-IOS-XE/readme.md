@@ -54,6 +54,10 @@ Principio de diseño: **no confiar en que el modelo 3B "se discipline" por sí s
 
 ## 3. IMPLEMENTATION:
 
+Creacion de LXC:
+
+
+
 **3.1):** Preparación del modelo en Ollama.
 
 Esto descarga y corre el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
