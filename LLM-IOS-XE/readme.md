@@ -52,13 +52,13 @@ Principio de diseño: **no confiar en que el modelo 3B "se discipline" por sí s
 
 **3.1):** Preparación del modelo en Ollama.
 
-Esto descarga la **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
+Esto descarga y corre el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
 
 ```text
 ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
 ```
 
-**3.2) Crear archivo Modelfile:**
+**3.2) Crear archivo Modelfile:** El **Modelfile** se crea para definir y empaquetar un modelo personalizado en Ollama que hereda los pesos de **hf.co/tnadmin/Sentinel-NX:Q8_0** pero con configuración propia: **system prompt estricto** y **temperatura 0**.
 
 ```text
 cat > Modelfile << 'EOF'
@@ -70,7 +70,7 @@ EOF
 
 **3.3) Crear el modelo personalizado:**
 
-Esto crea un modelo llamado **sentinel-strict** que hereda los pesos de **Sentinel-NX** pero con el **system prompt estricto y temperatura 0.**
+Esto crea un modelo llamado **sentinel-strict** que hereda los pesos de **Sentinel-NX** pero con el **system prompt estricto y temperatura 0.** definidos en el archivo archivo **Modelfile**
 
 ```text
 ollama create sentinel-strict -f Modelfile
