@@ -38,15 +38,15 @@ Arquitectura de referencia:
     └── enviar config al MCP Server de GNS3
 ```
 
-Principio de diseño: no confiar en que el modelo 3B "se discipline" por sí solo. La confiabilidad se construye con cuatro capas superpuestas:
+Principio de diseño: **no confiar en que el modelo 3B "se discipline" por sí solo**. La confiabilidad se construye con cuatro capas superpuestas:
 
-System prompt estricto (sentinel-strict) → reduce explicaciones y comandos no solicitados
+**Capa 1:** System prompt estricto **(sentinel-strict)** → reduce explicaciones y comandos no solicitados
 
-Filtro strip_thought → elimina artefactos de razonamiento
+**Capa 2:** Filtro **strip_thought** → elimina artefactos de razonamiento
 
-Descomposición por dispositivo → reduce carga cognitiva del modelo 3B
+**Capa 3:** Descomposición por dispositivo → reduce carga cognitiva del modelo 3B
 
-Validación determinista → rechaza valores inventados y comandos fuera de alcance.
+**Capa 4**: Validación determinista → rechaza valores inventados y comandos fuera de alcance.
 
 ## 3. IMPLEMENTATION:
 
@@ -137,4 +137,10 @@ config_r1 = strip_thought(call_sentinel(prompt_r1))
 # Llamada 2: R2
 prompt_r2 = build_device_prompt("R2", "GigabitEthernet1/0", "10.0.0.2", "255.255.255.252", "2.2.2.2")
 config_r2 = strip_thought(call_sentinel(prompt_r2))
+```
+
+## 5. RAG + MCP:
+
+```text
+
 ```
