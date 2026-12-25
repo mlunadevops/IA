@@ -115,9 +115,11 @@ Principio de diseño: **no confiar en que el modelo 3B "se discipline" por sí s
 
 ## 3. IMPLEMENTATION:
 
-Creacion de LXC:
+**3.1) Instalar LXC:**
 
-
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
+```
 
 **3.1):** Preparación del modelo en Ollama.
 
