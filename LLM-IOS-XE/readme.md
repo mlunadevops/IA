@@ -44,7 +44,7 @@ Principio de diseño: **no confiar en que el modelo 3B "se discipline" por sí s
 
 **Capa 2:** Filtro **strip_thought** → elimina artefactos de razonamiento
 
-**Capa 3:** Descomposición por dispositivo → reduce carga cognitiva del modelo 3B
+**Capa 3:** Descomposición por dispositivo, primero R1 luego R2, uno por uno → reduce carga cognitiva del modelo 3B
 
 **Capa 4**: Validación determinista → rechaza valores inventados y comandos fuera de alcance.
 
@@ -140,6 +140,20 @@ config_r2 = strip_thought(call_sentinel(prompt_r2))
 ```
 
 ## 5. RAG + MCP:
+
+AnythingLLM puede simplificar la infraestructura de **"RAG + MCP"**:
+
+AnythingLLM puede simplificar la infraestructura de "RAG + MCP":
+
+Componente	                     Función
+Modo Query:              Fuerza al modelo a responder solo con contenido de documentos cargados (plantillas IOS-XE verificadas)
+MCP nativo:	             Carga el servidor MCP de GNS3 vía **anythingllm_mcp_servers.json**
+RAG configurable:	     Estrategia **"Accuracy Optimized"**, contexto 4-6 fragmentos, reranking
+Ollama integration:	     Apunta a **http://127.0.0.1:11434**, modelo **sentinel-strict**
+Limitación:              AnythingLLM no reemplaza la validación determinista. No intercepta valores inventados ni comandos fuera de alcance. La combinación práctica es: AnythingLLM se encarga de orquestación y recuperación; tu script Python se encarga de la validación posterior (verificar formato de comandos, detectar valores inventados, verificar que no se excedió el alcance solicitado).
+
+
+
 
 ```text
 
