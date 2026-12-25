@@ -15,13 +15,15 @@
 
 [Github Sentinel-NX](https://github.com/tnadmin1/Sentinel-NX)
 
-
+**Matiz clave:** un modelo pequeño bien entrenado y con buenos datos puede superar a uno grande mal entrenado
 
 ## 1. Introduction and Theoretical Framework
 
 Desplegar el modelo **Sentinel-NX (Qwen2.5-Coder-3B fine-tuned para Cisco IOS-XE)** con un system prompt estricto, y construir una capa de orquestación en Python que filtre artefactos y descomponga tareas por dispositivo antes de enviar configuración al servidor MCP de GNS3.
 
-**Peso:**  
+**Parámetro de un modelo:** es un valor numérico ajustable que el modelo aprende durante el entrenamiento y que queda fijo al usarlo (inferencia).
+
+**Peso:**  Es un número que guarda el conocimiento del modelo, son los valores numéricos ajustables que determinan cómo se comporta el modelo. Se llaman "pesos" porque ponderan la importancia de cada conexión entre neuronas.
 
 
 ## 2. Topology
