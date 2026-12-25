@@ -11,13 +11,17 @@
 | :--- | :--- | :--- |
 | **01** | [Claude & n8n AI Agents](./case-01-Google-Auth/) | Agentes Claude . |
 
-[Herramientas Terraform](https://huggingface.co/Qwen/Qwen2.5-Coder-3B)
+[Hugging Face](https://huggingface.co/Qwen/Qwen2.5-Coder-3B)
+
+[Github Sentinel-NX](https://github.com/tnadmin1/Sentinel-NX)
 
 
 
 ## 1. Introduction and Theoretical Framework
 
 Desplegar el modelo **Sentinel-NX (Qwen2.5-Coder-3B fine-tuned para Cisco IOS-XE)** con un system prompt estricto, y construir una capa de orquestación en Python que filtre artefactos y descomponga tareas por dispositivo antes de enviar configuración al servidor MCP de GNS3.
+
+**Peso:**  
 
 
 ## 2. Topology
