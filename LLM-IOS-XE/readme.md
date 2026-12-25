@@ -42,16 +42,27 @@ PARAMETER temperature 0
 EOF
 ```
 
-**Part 3:** Use the pyATS Testing Library
+**3.3) Crear el modelo personalizado:**
 
-**3.1) Install pyATS**
-
-Inside the virtual environment (make sure you see (csr1kv) in your terminal), run:
+Esto crea un modelo llamado **sentinel-strict** que hereda los pesos de **Sentinel-NX** pero con el **system prompt estricto y temperatura 0.**
 
 ```text
-pip3 install pyats[full]
+ollama create sentinel-strict -f Modelfile
 ```
 
+**3.4) Crear el modelo personalizado:**
+
+```text
+ollama run sentinel-strict
+```
+
+**3.5) Crear el modelo personalizado:**
+
+```text
+ollama show sentinel-strict --modelfile
+```
+
+En la salida debe aparecer la línea SYSTEM "You are a Cisco IOS-XE...". Si no aparece, el ollama create no aplicó el SYSTEM correctamente
 
 **3.2) Verify the installation**
 
