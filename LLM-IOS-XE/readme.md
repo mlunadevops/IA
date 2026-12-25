@@ -25,6 +25,20 @@ Desplegar el modelo **Sentinel-NX (Qwen2.5-Coder-3B fine-tuned para Cisco IOS-XE
 
 **Peso:**  Es un número que guarda el conocimiento del modelo, son los valores numéricos ajustables que determinan cómo se comporta el modelo. Se llaman "pesos" porque ponderan la importancia de cada conexión entre neuronas.
 
+ **Cuantización:** redondear esos números **(pesos)** para que ocupen menos espacio en **memoria RAM**, sacrificando un poquito de **precisión decimal**.
+
+Ejemplo de  **cuantización:** 
+
+•  **Sin cuantizar (FP16):** Cada peso se guarda con muchos decimales (ej. 0.84739201). Es muy preciso, pero pesa mucho en RAM.
+
+•  **Cuantizado (ej. Q4 o Q8):** Se redondea a un número más corto y sencillo (ej. 0.85). El archivo se  **vuelve mucho más ligero y rápido de leer para tu CPU o tarjeta gráfica, casi sin que notes pérdida de inteligencia en las respuestas.**
+
+Como saber si un modelo esta Cuantizado, puedes calcularlo multiplicando el número de parámetros (en miles de millones) por los bytes que ocupa cada parámetro:
+
+• **Sin cuantizar (FP16 / 16 bits):** Pesa aproximadamente el doble de sus parámetros. (Ejemplo: un modelo de 8B pesa ~16 GB).
+• **Cuantizado a 8 bits (Q8):** Pesa aproximadamente lo mismo que sus parámetros. (Ejemplo: un 8B pesa ~8.5 GB).
+• **Cuantizado a 4 bits (Q4)** Pesa aproximadamente la mitad de sus parámetros. (Ejemplo: un 8B pesa ~4.5 - 5 GB).
+
 
 ## 2. Topology
 
