@@ -50,6 +50,9 @@ ollama create mi-modelo-q4 -f Modelfile --quantize q4_K_M
 **GGUF (GPT-Generated Unified Format:**. Formato de archivo binario **(.gguf)** diseñado para guardar y ejecutar modelos de IA (LLMs) de forma local en PC, sin necesidad de GPU. En lugar de tener muchos archivos sueltos (configuración, diccionario de palabras, pesos por partes), GGUF lo empaqueta todo en un solo archivo listo para usar por programas como **Ollama, LM Studio o llama.cpp.**
 
 
+**Nota:** Por ejemplo un LLM de 7B luego de cuantizar pesaria pesaria como 3.5Gb y vendria en un archivo  GGUF.
+
+
 ## 2. Topology
 
 ![Arquitectura](images/01Topologia.jpg)
