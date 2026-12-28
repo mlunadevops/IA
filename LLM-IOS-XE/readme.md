@@ -21,9 +21,9 @@
 
 Desplegar el modelo **Sentinel-NX (Qwen2.5-Coder-3B fine-tuned para Cisco IOS-XE)** con un system prompt estricto, y construir una capa de orquestación en Python que filtre artefactos y descomponga tareas por dispositivo antes de enviar configuración al servidor MCP de GNS3.
 
-**Parámetro de un modelo:** es un valor numérico ajustable que el modelo aprende durante el entrenamiento y que queda fijo al usarlo (inferencia).
+**Parámetro de un modelo:** Valor numérico ajustable que el modelo aprende en el entrenamiento y que queda fijo al usarlo (inferencia).
 
-**Peso:**  Es un número que guarda el conocimiento del modelo, son los valores numéricos ajustables que determinan cómo se comporta el modelo. Se llaman "pesos" porque ponderan la importancia de cada conexión entre neuronas.
+**Peso:**  Número que guarda el conocimiento del modelo y que determinan cómo se comporta el modelo. Se llaman "pesos" porque ponderan la importancia de cada conexión entre neuronas.
 
 **Un sesgo (bias, en inglés):** Número fijo que se suma al resultado de una neurona artificial para ajustar su punto de partida, permitiendo que el modelo tome mejores decisiones aunque las entradas sean cero o muy bajas.
 
