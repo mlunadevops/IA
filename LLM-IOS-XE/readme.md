@@ -128,6 +128,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama.sh)"
 ```
+![Install Ollama](images/Installollama0.png)
 
 **3.3):** Preparación del modelo en Ollama.
 
