@@ -137,7 +137,7 @@ El siguiente comando descarga y corre el modelo con **cuantización Q8_0 (~3.1 G
 ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
 ```
 
-**3.2) Crear archivo Modelfile:** El **Modelfile** file define y empaquetar un modelo personalizado en Ollama que hereda los pesos de **hf.co/tnadmin/Sentinel-NX:Q8_0** pero con configuración propia: **system prompt estricto** y **temperatura 0**.
+**3.2) Crear archivo Modelfile:** El **Modelfile** file define y empaquetar un LLM en Ollama que hereda los pesos de **hf.co/tnadmin/Sentinel-NX:Q8_0** pero con configuración propia: **system prompt estricto** y **temperatura 0**.
 
 ```text
 cat > Modelfile << 'EOF'
