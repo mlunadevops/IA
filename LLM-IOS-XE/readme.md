@@ -125,7 +125,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **3.2) Instalar OLLAMA:**
 
-El siguiente script **(ollama.sh)** instala el motor OLLAMA y si deseas expone el OLLAMA ej. **http://192.168.0.126:11434, para acceder local:** 
+El Script **(ollama.sh)** instala OLLAMA y si deseas expone el API HTTP en su puerto **predeterminado 11434, para acceder local:** 
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama.sh)"
