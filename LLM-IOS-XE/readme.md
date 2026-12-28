@@ -23,7 +23,7 @@ Desplegar el modelo **Sentinel-NX (Qwen2.5-Coder-3B fine-tuned para Cisco IOS-XE
 
 **Parámetro de un modelo:** Valor numérico ajustable que el modelo aprende en el entrenamiento y que queda fijo al usarlo (inferencia).
 
-**Peso:**  Número que guarda el conocimiento del modelo y que determinan cómo se comporta el modelo. Se llaman "pesos" porque ponderan la importancia de cada conexión entre neuronas.
+**Peso:**  Número que guarda el conocimiento del modelo y que determinan cómo se comporta el modelo. Se llaman "pesos" porque ponderan la importancia de cada conexión entre neuronas.**"Más peso"** = **más parámetros** = **más capacidad**, pero también más recursos y costo.
 
 **Un sesgo (bias, en inglés):** Número fijo que se suma al resultado de una neurona artificial para ajustar su punto de partida, permitiendo que el modelo tome mejores decisiones aunque las entradas sean cero o muy bajas.
 
@@ -33,9 +33,9 @@ Para entender cómo trabaja junto al peso, mira esta operación simple:
 
 **Resultado = (Entrada × Peso) + Sesgo.**
 
-• El Peso multiplica la entrada (decide qué tan importante es un dato).
+• El Peso **multiplica la entrada (decide qué tan importante es un dato)**.
 
-• El Sesgo se suma al final (desplaza o "empuja" el resultado hacia arriba o hacia abajo).
+• El Sesgo se suma al final **(desplaza o "empuja" el resultado hacia arriba o hacia abajo)**.
 
 Un ejemplo cotidiano:
 
@@ -45,7 +45,7 @@ Imagina que una neurona decide si debes salir con paraguas (Resultado > 10):
 
 • **Peso:** Importancia de las nubes (0.2).
 
-• **Sesgo: **Tu nivel de precaución base (+3).
+• **Sesgo:** Tu nivel de precaución base (+3).
 
 Si el cielo está despejado (Entrada = 0), sin sesgo el cálculo sería 0 × 0.2 = 0. Gracias al sesgo (+3), la neurona no parte desde cero absoluto, sino desde una base mínima que le da flexibilidad para ajustarse a patrones más complejos.
 
