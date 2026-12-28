@@ -125,17 +125,15 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **3.2) Instalar OLLAMA:**
 
-El Script **(ollama.sh)** instala OLLAMA y si deseas expone el API HTTP en su puerto **predeterminado 11434, para acceder local:** 
+El Script **(ollama.sh)** instala OLLAMA y si deseas expone el **API HTTP** en su puerto **predeterminado 11434, para acceder local:** 
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama.sh)"
 ```
 
-
-
 **3.3):** Preparación del modelo en Ollama.
 
-Esto descarga y corre el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
+El siguiente comando descarga y corre el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
 
 ```text
 ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
