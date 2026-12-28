@@ -117,15 +117,13 @@ Principio de diseño: **no confiar en que el modelo 3B "se discipline" por sí s
 
 ## 3. IMPLEMENTATION:
 
-**3.1) Instalar LXC:**
+**3.1) Instalar LXC:** Instala el contenedor en Proxmox.
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
 ```
 
-**3.2) Instalar OLLAMA:**
-
-El Script **(ollama.sh)** instala OLLAMA y si deseas expone el **API HTTP** en su puerto **predeterminado 11434, para acceder local:** 
+**3.2) Instalar OLLAMA:** El Script **(ollama.sh)** instala OLLAMA y expone el **API HTTP** en su puerto **predeterminado 11434, para acceder local:** 
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama.sh)"
@@ -139,7 +137,7 @@ El siguiente comando descarga y corre el modelo con **cuantización Q8_0 (~3.1 G
 ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
 ```
 
-**3.2) Crear archivo Modelfile:** El **Modelfile** se crea para definir y empaquetar un modelo personalizado en Ollama que hereda los pesos de **hf.co/tnadmin/Sentinel-NX:Q8_0** pero con configuración propia: **system prompt estricto** y **temperatura 0**.
+**3.2) Crear archivo Modelfile:** El **Modelfile** file define y empaquetar un modelo personalizado en Ollama que hereda los pesos de **hf.co/tnadmin/Sentinel-NX:Q8_0** pero con configuración propia: **system prompt estricto** y **temperatura 0**.
 
 ```text
 cat > Modelfile << 'EOF'
