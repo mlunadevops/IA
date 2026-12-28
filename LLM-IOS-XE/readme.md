@@ -121,6 +121,13 @@ Principio de diseño: **no confiar en que el modelo 3B "se discipline" por sí s
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
 ```
 
+**3.2) Instalar OLLAMA:**
+
+El siguiente script **(ollama.sh)** te da opciones de instalacion de **SLM** compatibles con **UNSLOTH:** 
+
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama.sh)"
+```
 
 
 
