@@ -134,7 +134,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **3.3):** Preparación del modelo en Ollama.
 
-El siguiente comando descarga y corre el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
+Descarga y corre el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
 
 ```text
 ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
