@@ -171,6 +171,12 @@ En la salida debe aparecer la línea SYSTEM **"You are a Cisco IOS-XE..."**. Si 
 
 ## 4. Capa de orquestación en Python:
 
+Ese **orchestrator.py** es el primer paso de un pipeline, en este caso lo vamos a adaptar de la siguiente manera:
+
+```text
+Prompt → Ollama (sentinel-strict) → strip_thought() → validación IOS-XE → GNS3/CSR1000v
+```
+
 **4.1)** Crear el archivo **orchestrator.py**
 
 ```text
