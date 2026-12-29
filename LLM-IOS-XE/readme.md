@@ -202,6 +202,8 @@ En la salida debe aparecer la línea SYSTEM **"You are a Cisco IOS-XE..."**. Si 
 
 ## 4. Capa de orquestación en Python:
 
+## 5. Capa de orquestación en Python:
+
 El orquestador es la capa de control de calidad entre el **MCP y Ollama**. Recibe un prompt, llama al modelo, limpia la salida, la valida y, si falla, reintenta corregirla. Explicacion del orquestador:
 
 Pipeline (en cada intento):
@@ -230,7 +232,7 @@ Prompt → Ollama (sentinel-strict) → strip_thought() → validación IOS-XE �
 curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/orchestrator.py | python3 - "Create a standard ACL 10 that permits 192.168.0.0/24."
 ```
 
-## 5. MCP:
+## 6. MCP:
 
 El MCP debe entender lo siguiente Descomponer tareas por dispositivo:**
 
@@ -272,7 +274,7 @@ prompt_r2 = build_device_prompt("R2", "GigabitEthernet1/0", "10.0.0.2", "255.255
 config_r2 = strip_thought(call_sentinel(prompt_r2))
 ```
 
-## 5. RAG + MCP:
+## 7. RAG + MCP:
 
 AnythingLLM puede simplificar la infraestructura de **"RAG + MCP"**:
 
