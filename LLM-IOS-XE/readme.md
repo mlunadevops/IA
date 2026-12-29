@@ -230,7 +230,27 @@ Prompt → Ollama (sentinel-strict) → strip_thought() → validación IOS-XE �
 curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/orchestrator.py | python3 - "Create a standard ACL 10 that permits 192.168.0.0/24."
 ```
 
-**4.2)** Descomponer tareas por dispositivo:**
+## 5. MCP:
+
+El MCP debe entender lo siguiente Descomponer tareas por dispositivo:**
+
+MCP: es quien debe descomponer "configura R1 y R2" en dos llamadas (prompt_r1, prompt_r2), una por dispositivo, y llamar al orquestador dos veces.
+
+Por qué:
+
+sentinel-nx-cfg es un modelo de 3B con contexto corto y fine-tune estricto; pedirle dos dispositivos a la vez aumenta el riesgo de mezclar interfaces, IPs o router-ids.
+
+Una llamada por dispositivo = una validación por dispositivo = un error localizado y corregible por el re-prompt.
+
+El orquestador no debe saber de "dispositivos"; esa lógica pertenece al MCP (que sí conoce la topología).
+
+Regla práctica:
+
+1 dispositivo = 1 prompt = 1 llamada al orquestador = 1 config validada.
+
+El MCP itera sobre los dispositivos y agrega los resultados.
+
+
 
 En lugar de pedir "configura R1 y R2" en una sola llamada, divide la tarea en una llamada por dispositivo:
 
