@@ -180,17 +180,10 @@ Prompt → Ollama (sentinel-strict) → strip_thought() → validación IOS-XE �
 **4.1)** Crear el archivo **orchestrator.py**
 
 ```text
-cat > orchestrator.py << 'EOF'
-import re
-
-def strip_thought(text: str) -> str:
-    text = re.sub(r'<thought>.*?</thought>', '', text, flags=re.DOTALL)
-    text = re.sub(r'<thought>.*', '', text, flags=re.DOTALL)
-    return text.strip()
-
-# ... aquí va el resto: llamada a Ollama, llamada al MCP de GNS3, etc.
-EOF
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/orchestrator.py)"
 ```
+
+https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/orchestrator.py
 
 **4.2)** Aplicar el filtro **strip_thought:**
 
