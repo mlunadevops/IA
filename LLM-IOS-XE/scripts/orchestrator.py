@@ -5,8 +5,11 @@ It does not depend on GNS3 or Cisco; everything is pluggable.
 """
 from __future__ import annotations
 import re
+import os
 import json
 import logging
+import socket
+import subprocess
 from dataclasses import dataclass, field
 from typing import Callable, Iterable, Protocol, Any
 
@@ -108,17 +111,127 @@ class PlaceholderValidator:
         return ValidationResult(not errors, errors)
 
 
+class OspfRouterIdValidator:
+    """
+    Detect the known limitation from the Sentinel-NX model card:
+    OSPF router-id emitted under interface (ip ospf <process> router-id <id>)
+    instead of under 'router ospf <process>'.
+    """
+    name = "ospf-router-id"
+    PATTERN = re.compile(r"^\s*ip\s+ospf\s+\d+\s+router-id\s+\S+", re.MULTILINE)
+
+    def validate(self, text: str) -> ValidationResult:
+        errors = []
+        for m in self.PATTERN.finditer(text):
+            errors.append(
+                f"OSPF router-id emitted under interface: '{m.group(0).strip()}'. "
+                "It should be 'router-id <id>' under 'router ospf <process>'."
+            )
+        return ValidationResult(not errors, errors)
+
+
 # ---------- 3. LLM Backend (abstract) ----------
 class LLMBackend(Protocol):
     def chat(self, prompt: str, **kwargs: Any) -> str: ...
 
 
+def _detect_lan_ip() -> str | None:
+    """
+    Detect the primary LAN IPv4 address of this host.
+    Prefers the interface used for outbound traffic; falls back to
+    `ip route` / `hostname -I`. Returns None if no LAN IP is found.
+    """
+    # 1. UDP trick: ask the OS which local interface would be used
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.5)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        if ip and not ip.startswith("127."):
+            return ip
+    except Exception:
+        pass
+
+    # 2. Fallback: parse `ip -4 route show default`
+    try:
+        out = subprocess.check_output(
+            ["ip", "-4", "route", "show", "default"],
+            stderr=subprocess.DEVNULL, text=True, timeout=2,
+        )
+        for line in out.splitlines():
+            parts = line.split()
+            if "dev" in parts:
+                iface = parts[parts.index("dev") + 1]
+                addr = subprocess.check_output(
+                    ["ip", "-4", "-o", "addr", "show", "dev", iface, "scope", "global"],
+                    stderr=subprocess.DEVNULL, text=True, timeout=2,
+                )
+                for aline in addr.splitlines():
+                    fields = aline.split()
+                    if len(fields) >= 4 and "/" in fields[3]:
+                        return fields[3].split("/")[0]
+    except Exception:
+        pass
+
+    # 3. Fallback: hostname -I
+    try:
+        out = subprocess.check_output(
+            ["hostname", "-I"], stderr=subprocess.DEVNULL, text=True, timeout=2,
+        )
+        for token in out.split():
+            if "." in token and not token.startswith("127."):
+                return token
+    except Exception:
+        pass
+
+    return None
+
+
+def _default_ollama_url() -> str:
+    """
+    Resolve the Ollama base URL, preferring the host's LAN IP so that
+    remote clients (MCP, LLM client) on the same network can reach it.
+
+    Precedence:
+      1. OLLAMA_URL env var (explicit, e.g. "http://192.168.0.126:11434")
+      2. OLLAMA_HOST env var if it is a concrete IP (not 0.0.0.0 / ::)
+      3. Detected LAN IP of this host + default port 11434
+      4. Fallback: http://127.0.0.1:11434 (only if no LAN IP is found)
+    """
+    url = os.environ.get("OLLAMA_URL")
+    if url:
+        return url.rstrip("/")
+
+    host = os.environ.get("OLLAMA_HOST", "").strip()
+    if host:
+        if host.startswith("http://") or host.startswith("https://"):
+            if "0.0.0.0" in host:
+                lan_ip = _detect_lan_ip()
+                if lan_ip:
+                    return host.replace("0.0.0.0", lan_ip).rstrip("/")
+            return host.rstrip("/")
+        if host.startswith("0.0.0.0") or host.startswith("[::]"):
+            lan_ip = _detect_lan_ip()
+            port = host.split(":")[1] if ":" in host else "11434"
+            if lan_ip:
+                return f"http://{lan_ip}:{port}"
+            return f"http://127.0.0.1:{port}"
+        return f"http://{host}"
+
+    lan_ip = _detect_lan_ip()
+    if lan_ip:
+        return f"http://{lan_ip}:11434"
+    return "http://127.0.0.1:11434"
+
+
 class OllamaBackend:
     """Backend for Ollama via OpenAI-compatible API."""
-    def __init__(self, url: str, model: str, timeout: int = 180):
-        self.url = url.rstrip("/")
-        self.model = model
+    def __init__(self, url: str | None = None, model: str | None = None, timeout: int = 180):
+        self.url = (url or _default_ollama_url()).rstrip("/")
+        self.model = model or os.environ.get("OLLAMA_MODEL", "sentinel-nx-cfg")
         self.timeout = timeout
+        log.info("OllamaBackend: url=%s model=%s", self.url, self.model)
 
     def chat(self, prompt: str, **kwargs: Any) -> str:
         import urllib.request, json as _json
@@ -194,13 +307,14 @@ class Orchestrator:
 if __name__ == "__main__":
     import sys
     prompt = sys.argv[1] if len(sys.argv) > 1 else "Create a standard ACL 10 that permits 192.168.0.0/24."
-    backend = OllamaBackend(
-        url="http://192.168.0.126:11434",
-        model="sentinel-strict:latest",
-    )
+    backend = OllamaBackend()  # URL and model resolved from env vars / LAN IP detection
     orch = Orchestrator(
         backend=backend,
-        validators=[WildcardValidator(expected_cidr=24), PlaceholderValidator()],
+        validators=[
+            WildcardValidator(expected_cidr=24),
+            PlaceholderValidator(),
+            OspfRouterIdValidator(),
+        ],
         sink=ConsoleSink(),
         max_retries=1,
     )
