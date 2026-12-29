@@ -139,8 +139,6 @@ ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
 ```
 ![Install Ollama](images/Installollama.png)
 
-
-
 **3.2) Crear archivo Modelfile:** El **Modelfile** file define y empaquetar un LLM en Ollama que hereda los pesos de **hf.co/tnadmin/Sentinel-NX:Q8_0** pero con configuración propia: **system prompt estricto** y **temperatura 0**.
 
 ```text
@@ -149,19 +147,19 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **3.3) Crear el modelo personalizado:**
 
-Esto crea un modelo llamado **sentinel-strict** que hereda los pesos de **Sentinel-NX** pero con el **system prompt estricto y temperatura 0.** definidos en el archivo archivo **Modelfile**
+Crear un modelo llamado **sentinel-strict** que hereda los pesos de **Sentinel-NX** pcon el **system prompt estricto y temperatura 0.** definidos en el **Modelfile**
 
 ```text
 ollama create sentinel-strict -f Modelfile
 ```
 
-**3.4) Crear el modelo personalizado:**
+**3.4) Correr el modelo personalizado (sentinel-strict):**
 
 ```text
 ollama run sentinel-strict
 ```
 
-**3.5) Crear el modelo personalizado:**
+**3.5) Verificar el modelo personalizado:**
 
 ```text
 ollama show sentinel-strict --modelfile
