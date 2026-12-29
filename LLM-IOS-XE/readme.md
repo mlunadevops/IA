@@ -130,7 +130,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 ```
 ![Install Ollama](images/Installollama0.png)
 
-**Nota:** Ollama se encarga
+**Nota:** Ollama se encarga de exponer todos los modelos disponibles a traves de su URL API, ejemplo **(http://192.168.0.126:11434).**
 
 **3.3):** Preparación del modelo en Ollama.
 
