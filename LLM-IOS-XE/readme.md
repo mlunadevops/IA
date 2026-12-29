@@ -200,7 +200,12 @@ ollama show sentinel-strict --modelfile
 
 En la salida debe aparecer la línea SYSTEM **"You are a Cisco IOS-XE..."**. Si no aparece, el ollama create no aplicó el SYSTEM correctamente.
 
-## 4. Capa de orquestación en Python:
+## 4. BENCHMARK DEL MODELO:
+
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/benchmark.sh)"
+```
+
 
 ## 5. Capa de orquestación en Python:
 
