@@ -13,6 +13,8 @@
 
 [Artex](https://www.youtube.com/watch?v=BaPtk5yBGeo)
 
+[Artex Repositorio](https://github.com/baarai/artex)
+
 ## 1. Introduction and Theoretical Framework
 
 **pyATS =** The infrastructure for organizing, running, and reporting automated network tests in a professional way.
