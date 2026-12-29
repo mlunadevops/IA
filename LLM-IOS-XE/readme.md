@@ -91,6 +91,37 @@ ollama create mi-modelo-q4 -f Modelfile --quantize q4_K_M
 
 ![Arquitectura](images/01Topologia.jpg)
 
+```text
+1. Cliente LLM
+   └─▶ tool call: configure_iosxe(prompt="...")
+          │
+          ▼
+2. MCP Server
+   └─▶ Orchestrator.run(prompt)          ← llamada síncrona (o async)
+          │
+          ▼
+3. Orchestrator
+   ├─▶ OllamaBackend.chat(prompt)        ← HTTP :11434
+   │      └─▶ Ollama + sentinel-strict
+   │             └─▶ devuelve texto crudo
+   ├─▶ strip_thought(texto)
+   ├─▶ Validators (wildcard, placeholder)
+   ├─▶ si falla → re-prompt → vuelve a Ollama (bucle interno)
+   └─▶ devuelve config validada al MCP   ← return de la función
+          │
+          ▼
+4. MCP Server
+   └─▶ aplica la config validada a la red real
+          ├─ GNS3 API / telnet
+          ├─ Packet Tracer
+          └─ SSH al CSR1000v (netmiko/paramiko)
+          │
+          ▼
+5. MCP Server
+   └─▶ devuelve resultado al Cliente LLM
+          ("ACL 10 configurada en R1")
+```
+
 Arquitectura de referencia:
 
 ```text
