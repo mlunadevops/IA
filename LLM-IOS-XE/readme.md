@@ -130,6 +130,8 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 ```
 ![Install Ollama](images/Installollama0.png)
 
+**Nota:** Ollama se encarga
+
 **3.3):** Preparación del modelo en Ollama.
 
 El siguiente comando descarga y corre el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
