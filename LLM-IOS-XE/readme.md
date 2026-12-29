@@ -208,10 +208,10 @@ Ese **orchestrator.py** es el primer paso de un pipeline, en este caso lo vamos 
 Prompt → Ollama (sentinel-strict) → strip_thought() → validación IOS-XE → GNS3/CSR1000v
 ```
 
-**4.1)** Crear el archivo **orchestrator.py**
+**4.1)** Ejecutar el archivo **orchestrator.py** (python):
 
 ```text
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/orchestrator.py)"
+curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/orchestrator.py | python3 - "Create a standard ACL 10 that permits 192.168.0.0/24."
 ```
 
 https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/orchestrator.py
