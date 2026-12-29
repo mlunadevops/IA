@@ -144,14 +144,6 @@ ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
 **3.2) Crear archivo Modelfile:** El **Modelfile** file define y empaquetar un LLM en Ollama que hereda los pesos de **hf.co/tnadmin/Sentinel-NX:Q8_0** pero con configuración propia: **system prompt estricto** y **temperatura 0**.
 
 ```text
-cat > Modelfile << 'EOF'
-FROM hf.co/tnadmin/Sentinel-NX:Q8_0
-SYSTEM "You are a Cisco IOS-XE configuration assistant. Output only strict, valid configuration for exactly what is requested. Do not invent values. Do not add descriptions, no shutdown, spanning-tree, or anything not explicitly requested."
-PARAMETER temperature 0
-EOF
-```
-
-```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/modelfile.sh)"
 ```
 
