@@ -151,6 +151,10 @@ PARAMETER temperature 0
 EOF
 ```
 
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/modelfile.sh)"
+```
+
 **3.3) Crear el modelo personalizado:**
 
 Esto crea un modelo llamado **sentinel-strict** que hereda los pesos de **Sentinel-NX** pero con el **system prompt estricto y temperatura 0.** definidos en el archivo archivo **Modelfile**
