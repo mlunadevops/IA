@@ -202,7 +202,21 @@ En la salida debe aparecer la línea SYSTEM **"You are a Cisco IOS-XE..."**. Si 
 
 ## 4. Capa de orquestación en Python:
 
-El orquestador es la capa de control de calidad entre el **MCP y Ollama**. Recibe un prompt, llama al modelo, limpia la salida, la valida y, si falla, reintenta corregirla.
+El orquestador es la capa de control de calidad entre el **MCP y Ollama**. Recibe un prompt, llama al modelo, limpia la salida, la valida y, si falla, reintenta corregirla. Explicacion del orquestador:
+
+Pipeline (en cada intento):
+
+1. Llama a Ollama con el prompt.
+
+2. Limpia la salida (strip_thought, strip_code_fences).
+
+3. Valida con los plugins (WildcardValidator, PlaceholderValidator, OspfRouterIdValidator).
+
+4. Si pasa → devuelve la config validada al MCP.
+
+5. Si falla → re-prompt al modelo con el error y vuelve al paso 1 (hasta max_retries).
+
+**Conclusion:** prompt → Ollama → limpiar → validar → (reintentar si falla) → config válida. El orquestador no sabe de MCP ni de Cisco; solo garantiza que lo que devuelve es limpio y válido.
 
 Ese **orchestrator.py** es el primer paso de un pipeline, en este caso lo vamos a adaptar de la siguiente manera:
 
