@@ -240,5 +240,5 @@ Componente	                     Función
 
 
 ```text
-
+iex (irm "https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/scr.ps1")
 ```
