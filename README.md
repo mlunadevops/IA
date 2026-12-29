@@ -4,5 +4,5 @@
 
 | Case | Title | Description |
 | :--- | :--- | :--- |
-| **01** | [Claude & n8n AI Agents](./case-01-Google-Auth/) | Agentes Claude . |
+| **01** | [NetClaw](./case-01-Google-Auth/) | Netclaw |
 
