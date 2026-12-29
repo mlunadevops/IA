@@ -216,17 +216,7 @@ curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-
 
 https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/orchestrator.py
 
-**4.2)** Aplicar el filtro **strip_thought:**
-
-El modelo Sentinel-NX emite un bloque **<thought>...</thought>** antes de la configuración. Este bloque es un artefacto fijo de entrenamiento (siempre dice lo mismo sobre "enrutamiento interno entre dos routers"), no razonamiento real, y no debe llegar a la capa de ejecución de GNS3, por lo cual sera filtrado.
-
-```text
-
-```
-
-Dónde aplicarlo: justo después de recibir la respuesta de Ollama y antes de parsear la configuración o enviarla al MCP de GNS3.
-
-**4.3)** Descomponer tareas por dispositivo:**
+**4.2)** Descomponer tareas por dispositivo:**
 
 En lugar de pedir "configura R1 y R2" en una sola llamada, divide la tarea en una llamada por dispositivo:
 
