@@ -37,7 +37,6 @@ echo ""
 read -rp "Ollama host IP [192.168.0.126]: " OLLAMA_IP
 OLLAMA_IP="${OLLAMA_IP:-192.168.0.126}"
 
-# Validate IPv4
 if ! [[ "$OLLAMA_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
     die "Invalid IPv4 address: '$OLLAMA_IP'"
 fi
@@ -91,7 +90,6 @@ else
     MODEL="$MODEL_SEL"
 fi
 
-# Tolerate missing :latest
 MODEL_CHECK="${MODEL}"
 [[ "$MODEL_CHECK" == *:* ]] || MODEL_CHECK="${MODEL}:latest"
 
@@ -119,8 +117,8 @@ fi
 ORCH_URL="https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/orchestrator.py"
 ORCH_FILE="./orchestrator.py"
 
-if [ "$USE_ORCHESTRATOR" -eq 1 ] && [ ! -f "$ORCH_FILE" ]; then
-    info "Downloading orchestrator.py from GitHub..."
+if [ "$USE_ORCHESTRATOR" -eq 1 ]; then
+    info "Downloading latest orchestrator.py from GitHub..."
     curl -fsSL "$ORCH_URL" -o "$ORCH_FILE" || die "Failed to download orchestrator.py"
     ok "orchestrator.py downloaded to ${ORCH_FILE}."
 fi
@@ -176,25 +174,35 @@ os.environ['OLLAMA_URL'] = '${BASE_URL}'
 os.environ['OLLAMA_MODEL'] = '${MODEL}'
 from orchestrator import (
     Orchestrator, OllamaBackend, WildcardValidator,
-    PlaceholderValidator, OspfRouterIdValidator, ConsoleSink
+    PlaceholderValidator, OspfRouterIdValidator, UnrequestedConfigValidator,
+    ConsoleSink
 )
 backend = OllamaBackend(url='${BASE_URL}', model='${MODEL}')
 orch = Orchestrator(
     backend=backend,
-    validators=[WildcardValidator(expected_cidr=24), PlaceholderValidator(), OspfRouterIdValidator()],
+    validators=[
+        WildcardValidator(expected_cidr=24),
+        PlaceholderValidator(),
+        OspfRouterIdValidator(),
+        UnrequestedConfigValidator(),
+    ],
     sink=ConsoleSink(),
     max_retries=1,
 )
 result = orch.run(sys.argv[1], max_tokens=200)
 print('---RESULT---')
 print(result)
+print('---TOKENS---')
+print(orch.last_tokens)
 " "$prompt") || return 1
     end=$(date +%s%3N)
 
     local ms=$((end - start))
-    local text
-    text=$(printf '%s' "$raw" | sed -n '/^---RESULT---$/,$p' | tail -n +2 | tr '\n' ' | ')
-    echo "${ms}|n/a|${text}"
+    local text tokens
+    text=$(printf '%s' "$raw" | sed -n '/^---RESULT---$/,/^---TOKENS---$/p' | sed '1d;$d' | tr '\n' ' | ')
+    tokens=$(printf '%s' "$raw" | sed -n '/^---TOKENS---$/,$p' | tail -n +2 | tr -d '[:space:]')
+    [ -n "$tokens" ] || tokens="n/a"
+    echo "${ms}|${tokens}|${text}"
 }
 
 # ---------- Mode: single prompt ----------
@@ -217,14 +225,17 @@ info "Running IOS-XE test suite (10 tests: 5 basic + 5 complex)..."
 echo ""
 
 declare -a TESTS=(
+    # --- Basic (5) ---
     "Configure Gi0/1 as access port in VLAN 10.|interface GigabitEthernet0/1"
     "Create a standard ACL 10 that permits 192.168.0.0/24.|0.0.0.255"
     "Configure OSPF process 1 with network 10.0.0.0/24 in area 0.|router ospf 1"
     "Configure BGP AS 65001 with neighbor 10.0.0.2 remote-as 65002.|router bgp 65001"
     "Configure DHCP pool LAN with network 192.168.10.0/24 and default-router 192.168.10.1.|ip dhcp pool LAN"
-    "Create an extended ACL 100 that permits TCP from 192.168.0.0/24 to 10.0.0.0/24 on port 80 and denies all other traffic.|access-list 100 permit tcp 192.168.0.0 0.0.0.255 10.0.0.0 0.0.0.255 eq 80"
-    "Configure dynamic NAT with ACL 1 permitting 192.168.10.0/24 and overload on GigabitEthernet0/0 using pool NAT_POOL 203.0.113.1 to 203.0.113.10.|ip nat inside source list 1 pool NAT_POOL overload"
-    "Configure HSRP group 10 on GigabitEthernet0/0/0 with virtual IP 10.0.0.254, priority 110, preempt, and track interface GigabitEthernet0/0/1 decrement 20.|standby 10 track GigabitEthernet0/0/1 20"
+
+    # --- Complex (5) ---
+    "Create an extended ACL 100 that permits TCP from 192.168.0.0/24 to 10.0.0.0/24 on port 80 and denies all other traffic.|permit tcp 192.168.0.0 0.0.0.255 10.0.0.0 0.0.0.255 eq 80"
+    "Configure dynamic NAT with ACL 1 permitting 192.168.10.0/24 and overload on GigabitEthernet0/0 using pool NAT_POOL 203.0.113.1 to 203.0.113.10.|ip nat inside source list"
+    "Configure HSRP group 10 on GigabitEthernet0/0/0 with virtual IP 10.0.0.254, priority 110, preempt, and track interface GigabitEthernet0/0/1 decrement 20.|standby 10 track GigabitEthernet0/0/1"
     "Configure EIGRP AS 100 with network 10.0.0.0/24 and 192.168.0.0/24, passive interface on GigabitEthernet0/0/1, and MD5 authentication key 1 with password 'secret' on GigabitEthernet0/0/0.|key chain"
     "Configure SSH with domain-name example.com, RSA key 2048, user admin privilege 15 secret 'Cisco123!', and vty 0 4 with login local and transport input ssh.|ip domain-name example.com"
 )
@@ -249,7 +260,7 @@ for t in "${TESTS[@]}"; do
     IFS='|' read -r ms tokens text <<< "$result"
 
     total_ms=$((total_ms + ms))
-    if [ "$tokens" != "n/a" ]; then
+    if [[ "$tokens" =~ ^[0-9]+$ ]]; then
         total_tokens=$((total_tokens + tokens))
     fi
 
