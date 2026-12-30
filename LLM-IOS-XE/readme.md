@@ -214,6 +214,9 @@ En la salida debe aparecer la línea SYSTEM **"You are a Cisco IOS-XE..."**. Si 
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/benchmark.sh)"
 ```
 
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/benchmark1.sh)"
+```
 
 ## 5. Capa de orquestación en Python:
 
