@@ -164,7 +164,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **Nota:** Ollama se encarga de exponer todos los modelos disponibles a traves de su URL API, ejemplo **(http://192.168.0.126:11434).**
 
-## 3.3 DESCARGA Y CORRE EL MODELO Sentinel-NX:Q8_0:
+## 3.3 DESCARGA Y CORRE EL MODELO [Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX):
 
 **3.3)** Descarga y corre del LLM en Ollama:el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Salir con **/bye**
 
