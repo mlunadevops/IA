@@ -209,9 +209,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 ## 5. Capa de orquestación en Python:
 
-El orquestador es la capa de control de calidad entre el **MCP y Ollama**. Recibe un prompt, llama al modelo, limpia la salida, la valida y, si falla, reintenta corregirla. Explicacion del orquestador:
-
-Pipeline (en cada intento):
+El orquestador es la capa de control de calidad entre el **MCP y Ollama**. Recibe un prompt, llama al modelo, limpia la salida, la valida y, si falla, reintenta corregirla. Explicacion del orquestador, pipeline (en cada intento):
 
 1. Llama a Ollama con el prompt.
 
