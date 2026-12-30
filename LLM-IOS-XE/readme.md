@@ -178,13 +178,13 @@ https://huggingface.co/tnadmin/Sentinel-NX
 
 ## 3.4 CREAR MODELO PERSONALIZADO(Model derivation / model packaging):
 
-**3.4) Crear archivo Modelfile:** Que define y empaqueta el modelo (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) que hereda los pesos de **hf.co/tnadmin/Sentinel-NX:Q8_0** pero con configuración propia, ejemplo, **system prompt estricto** y **temperatura 0**.
+**3.4) Crear archivo Modelfile:** Que define y empaqueta el modelo (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) on configuración propia, ejemplo, **system prompt estricto** y **temperatura 0**.
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/modelfile.sh)"
 ```
 
-
+**Nota:**
 
 **3.5) Empaquetado del modelo personalizado (Model derivation / model packaging):**
 
