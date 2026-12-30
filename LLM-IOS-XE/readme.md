@@ -153,6 +153,7 @@ Principio de diseño: **no confiar en que el modelo 3B "se discipline" por sí s
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
 ```
+## 3. INSTALACION DE MOTOR OLLAMA Y PUBLICACION EN RED:
 
 **3.2) Instalar OLLAMA:** El Script **(ollama.sh)** instala OLLAMA y expone el **API HTTP** en  **11434, para acceder en red** 
 
