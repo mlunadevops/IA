@@ -176,19 +176,19 @@ ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
 
 https://huggingface.co/tnadmin/Sentinel-NX
 
-## 3.4 CREAR MODELO PERSONALIZADO(Model derivation / model packaging):
+## 3.4 CREAR MODELO PERSONALIZADO (Model derivation / model packaging):
 
-**3.4) Crear archivo Modelfile:** Que define y empaqueta el modelo (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) on configuración propia, ejemplo, **system prompt estricto** y **temperatura 0**.
+**3.4) Crear archivo Modelfile:** Que define y empaqueta el modelo (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) con configuración propia, ejemplo, **system prompt estricto** y **temperatura 0**.
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/modelfile.sh)"
 ```
 
-**Nota:**
+**Nota:** El archivo Modelfile, personaliza el (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**)
 
 **3.5) Empaquetado del modelo personalizado (Model derivation / model packaging):**
 
-Crear un modelo llamado **sentinel-strict** que hereda los pesos de **Sentinel-NX** pcon el **system prompt estricto y temperatura 0.** definidos en el **Modelfile**
+Crear un modelo llamado **sentinel-strict** que hereda los pesos de (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) con la configuracion definida en el **Modelfile**, ejemplo, **system prompt estricto** y **temperatura 0**.
 
 ```text
 ollama create sentinel-strict -f Modelfile
