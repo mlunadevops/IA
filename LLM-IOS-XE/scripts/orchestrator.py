@@ -70,8 +70,11 @@ class RegexRequiredValidator:
 
 class WildcardValidator:
     """
-    Validate IOS-XE wildcards: for a known IP/mask, check that the wildcard
-    is correct. Configurable with CIDR -> wildcard rules.
+    Validate IOS-XE wildcards ONLY in wildcard contexts:
+      - permit/deny ... <ip> <wildcard>
+      - access-list <n> permit/deny ... <ip> <wildcard>
+      - network <ip> <wildcard> area <n>
+    Ignores subnet masks (255.x.x.x) in DHCP, NAT pool, interface ip address, etc.
     """
     name = "wildcard"
 
@@ -83,21 +86,30 @@ class WildcardValidator:
         30: "0.0.0.3",
     }
 
+    # Contexts where the 2nd IP is a wildcard (not a mask)
+    WILDCARD_CONTEXTS = [
+        re.compile(r"^\s*(?:permit|deny)\s+\w+\s+\d+\.\d+\.\d+\.\d+\s+(\d+\.\d+\.\d+\.\d+)"),
+        re.compile(r"^\s*access-list\s+\d+\s+(?:permit|deny)\s+\w+\s+\d+\.\d+\.\d+\.\d+\s+(\d+\.\d+\.\d+\.\d+)"),
+        re.compile(r"^\s*network\s+\d+\.\d+\.\d+\.\d+\s+(\d+\.\d+\.\d+\.\d+)\s+area\s+\d+"),
+    ]
+
     def __init__(self, expected_cidr: int | None = None):
         self.expected_cidr = expected_cidr
 
     def validate(self, text: str) -> ValidationResult:
         errors = []
         for line in text.splitlines():
-            m = re.search(r"(\d+\.\d+\.\d+\.\d+)\s+(\d+\.\d+\.\d+\.\d+)", line)
-            if not m:
-                continue
-            ip, wc = m.group(1), m.group(2)
-            if self.expected_cidr and wc != self.CIDR_TO_WILDCARD.get(self.expected_cidr):
-                errors.append(
-                    f"wildcard {wc} for {ip} does not match /{self.expected_cidr} "
-                    f"(expected {self.CIDR_TO_WILDCARD[self.expected_cidr]})"
-                )
+            for ctx in self.WILDCARD_CONTEXTS:
+                m = ctx.search(line)
+                if not m:
+                    continue
+                wc = m.group(1)
+                if self.expected_cidr and wc != self.CIDR_TO_WILDCARD.get(self.expected_cidr):
+                    errors.append(
+                        f"wildcard {wc} does not match /{self.expected_cidr} "
+                        f"(expected {self.CIDR_TO_WILDCARD[self.expected_cidr]}): {line.strip()}"
+                    )
+                break
         return ValidationResult(not errors, errors)
 
 
@@ -130,18 +142,42 @@ class OspfRouterIdValidator:
         return ValidationResult(not errors, errors)
 
 
+class UnrequestedConfigValidator:
+    """
+    Detect suspicious commands that were not requested. Configurable with
+    a list of forbidden keywords. Useful for catching model hallucinations
+    like 'no ip redirects', 'no ip proxy-arp', 'ip access-group', etc.
+    """
+    name = "unrequested"
+
+    DEFAULT_FORBIDDEN = [
+        r"^\s*no\s+ip\s+redirects\b",
+        r"^\s*no\s+ip\s+unreachables\b",
+        r"^\s*no\s+ip\s+proxy-arp\b",
+        r"^\s*ip\s+access-group\b",
+        r"^\s*neighbor\s+\d+\.\d+\.\d+\.\d+\s+255\.255\.255\.255",
+    ]
+
+    def __init__(self, forbidden: Iterable[str] | None = None):
+        self.forbidden = list(forbidden) if forbidden else list(self.DEFAULT_FORBIDDEN)
+
+    def validate(self, text: str) -> ValidationResult:
+        errors = []
+        for line in text.splitlines():
+            for pat in self.forbidden:
+                if re.search(pat, line):
+                    errors.append(f"suspicious unrequested command: {line.strip()}")
+                    break
+        return ValidationResult(not errors, errors)
+
+
 # ---------- 3. LLM Backend (abstract) ----------
 class LLMBackend(Protocol):
     def chat(self, prompt: str, **kwargs: Any) -> str: ...
 
 
 def _detect_lan_ip() -> str | None:
-    """
-    Detect the primary LAN IPv4 address of this host.
-    Prefers the interface used for outbound traffic; falls back to
-    `ip route` / `hostname -I`. Returns None if no LAN IP is found.
-    """
-    # 1. UDP trick: ask the OS which local interface would be used
+    """Detect the primary LAN IPv4 address of this host."""
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.settimeout(0.5)
@@ -153,7 +189,6 @@ def _detect_lan_ip() -> str | None:
     except Exception:
         pass
 
-    # 2. Fallback: parse `ip -4 route show default`
     try:
         out = subprocess.check_output(
             ["ip", "-4", "route", "show", "default"],
@@ -174,7 +209,6 @@ def _detect_lan_ip() -> str | None:
     except Exception:
         pass
 
-    # 3. Fallback: hostname -I
     try:
         out = subprocess.check_output(
             ["hostname", "-I"], stderr=subprocess.DEVNULL, text=True, timeout=2,
@@ -189,16 +223,7 @@ def _detect_lan_ip() -> str | None:
 
 
 def _default_ollama_url() -> str:
-    """
-    Resolve the Ollama base URL, preferring the host's LAN IP so that
-    remote clients (MCP, LLM client) on the same network can reach it.
-
-    Precedence:
-      1. OLLAMA_URL env var (explicit, e.g. "http://192.168.0.126:11434")
-      2. OLLAMA_HOST env var if it is a concrete IP (not 0.0.0.0 / ::)
-      3. Detected LAN IP of this host + default port 11434
-      4. Fallback: http://127.0.0.1:11434 (only if no LAN IP is found)
-    """
+    """Resolve the Ollama base URL, preferring the host's LAN IP."""
     url = os.environ.get("OLLAMA_URL")
     if url:
         return url.rstrip("/")
@@ -229,8 +254,9 @@ class OllamaBackend:
     """Backend for Ollama via OpenAI-compatible API."""
     def __init__(self, url: str | None = None, model: str | None = None, timeout: int = 180):
         self.url = (url or _default_ollama_url()).rstrip("/")
-        self.model = model or os.environ.get("OLLAMA_MODEL", "sentinel-nx-cfg")
+        self.model = model or os.environ.get("OLLAMA_MODEL", "sentinel-strict")
         self.timeout = timeout
+        self.last_usage: dict = {}
         log.info("OllamaBackend: url=%s model=%s", self.url, self.model)
 
     def chat(self, prompt: str, **kwargs: Any) -> str:
@@ -249,6 +275,7 @@ class OllamaBackend:
         )
         with urllib.request.urlopen(req, timeout=self.timeout) as resp:
             data = _json.loads(resp.read().decode())
+        self.last_usage = data.get("usage", {}) or {}
         return data["choices"][0]["message"]["content"]
 
 
@@ -277,11 +304,13 @@ class Orchestrator:
     validators: list[Validator] = field(default_factory=lambda: [NoopValidator()])
     sink: Sink = field(default_factory=ConsoleSink)
     max_retries: int = 1
+    last_tokens: int = 0
 
     def run(self, prompt: str, **kwargs: Any) -> str:
         last_text = ""
         for attempt in range(1, self.max_retries + 2):
             raw = self.backend.chat(prompt, **kwargs)
+            self.last_tokens = int(getattr(self.backend, "last_usage", {}).get("total_tokens", 0) or 0)
             clean = postprocess(raw)
             errors = []
             for v in self.validators:
@@ -289,7 +318,7 @@ class Orchestrator:
                 if not res.ok:
                     errors.extend(f"[{v.name}] {e}" for e in res.errors)
             if not errors:
-                self.sink.emit(clean, {"attempt": attempt, "prompt": prompt})
+                self.sink.emit(clean, {"attempt": attempt, "prompt": prompt, "tokens": self.last_tokens})
                 return clean
             log.warning("Attempt %d failed validation: %s", attempt, errors)
             prompt = (
@@ -299,7 +328,7 @@ class Orchestrator:
             )
             last_text = clean
         log.error("Retries exhausted; returning last unvalidated output.")
-        self.sink.emit(last_text, {"attempt": "final", "valid": False})
+        self.sink.emit(last_text, {"attempt": "final", "valid": False, "tokens": self.last_tokens})
         return last_text
 
 
@@ -307,7 +336,7 @@ class Orchestrator:
 if __name__ == "__main__":
     import sys
     prompt = sys.argv[1] if len(sys.argv) > 1 else "Create a standard ACL 10 that permits 192.168.0.0/24."
-    backend = OllamaBackend()  # URL and model resolved from env vars / LAN IP detection
+    backend = OllamaBackend()
     orch = Orchestrator(
         backend=backend,
         validators=[
@@ -321,3 +350,4 @@ if __name__ == "__main__":
     result = orch.run(prompt, max_tokens=200)
     print("\n--- Final result ---")
     print(result)
+    print(f"\nTokens used: {orch.last_tokens}")
