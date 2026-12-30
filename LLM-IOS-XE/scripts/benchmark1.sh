@@ -45,18 +45,7 @@ fi
 read -rp "Ollama port [11434]: " OLLAMA_PORT
 OLLAMA_PORT="${OLLAMA_PORT:-11434}"
 
-read -rp "Model name [sentinel-strict]: " MODEL
-MODEL="${MODEL:-sentinel-strict}"
-
-read -rp "Prompt (leave empty to run the IOS-XE test suite): " USER_PROMPT
-
 BASE_URL="http://${OLLAMA_IP}:${OLLAMA_PORT}"
-info "Testing ${BASE_URL} with model '${MODEL}'"
-if [ "$USE_ORCHESTRATOR" -eq 1 ]; then
-    info "Mode: orchestrator (strip_thought + validators + re-prompt)"
-else
-    info "Mode: raw (direct Ollama call)"
-fi
 
 # ---------- Connectivity check ----------
 info "Checking connectivity..."
@@ -65,23 +54,65 @@ if ! curl -fsS --max-time 5 "${BASE_URL}/api/tags" >/dev/null 2>&1; then
 fi
 ok "Ollama is reachable."
 
-# ---------- Verify model exists (tolerate missing :latest) ----------
+# ---------- List available models (numbered) ----------
+MODELS_JSON="$(curl -fsS "${BASE_URL}/api/tags")"
+echo ""
+echo -e "${CYAN}Available models on ${BASE_URL}:${NC}"
+MODELS_LIST="$(printf '%s' "$MODELS_JSON" | python3 -c "
+import json,sys
+data=json.load(sys.stdin)
+models=data.get('models',[])
+for i,m in enumerate(models,1):
+    name=m.get('name','?')
+    size=m.get('size',0)
+    gb=size/1024/1024/1024 if size else 0
+    print(f'{i}|{name}|{gb:.2f}')
+")"
+
+if [ -z "$MODELS_LIST" ]; then
+    die "No models found on ${BASE_URL}."
+fi
+
+while IFS='|' read -r idx name gb; do
+    echo -e "   ${GREEN}${idx})${NC} ${name}  (${gb} GB)"
+done <<< "$MODELS_LIST"
+echo ""
+
+# ---------- Model selection by number ----------
+read -rp "Select model number [1] (or type a name): " MODEL_SEL
+MODEL_SEL="${MODEL_SEL:-1}"
+
+if [[ "$MODEL_SEL" =~ ^[0-9]+$ ]]; then
+    MODEL="$(while IFS='|' read -r idx name gb; do
+        [ "$idx" = "$MODEL_SEL" ] && echo "$name" && break
+    done <<< "$MODELS_LIST")"
+    [ -n "$MODEL" ] || die "Invalid model number: $MODEL_SEL"
+else
+    MODEL="$MODEL_SEL"
+fi
+
+# Tolerate missing :latest
 MODEL_CHECK="${MODEL}"
 [[ "$MODEL_CHECK" == *:* ]] || MODEL_CHECK="${MODEL}:latest"
 
-if ! curl -fsS "${BASE_URL}/api/tags" | python3 -c "
+if ! printf '%s' "$MODELS_JSON" | python3 -c "
 import json,sys
 data=json.load(sys.stdin)
 names=[m['name'] for m in data.get('models',[])]
 sys.exit(0 if '${MODEL_CHECK}' in names or '${MODEL}' in names else 1)
 " 2>/dev/null; then
-    warn "Model '${MODEL}' not found in /api/tags. Available:"
-    curl -fsS "${BASE_URL}/api/tags" | python3 -c "
-import json,sys
-for m in json.load(sys.stdin).get('models',[]): print('   -', m['name'])
-"
+    warn "Model '${MODEL}' not found in /api/tags."
     read -rp "Continue anyway? [y/N]: " cont
     [[ "$cont" =~ ^[Yy]$ ]] || exit 1
+fi
+
+read -rp "Prompt (leave empty to run the IOS-XE test suite): " USER_PROMPT
+
+info "Testing ${BASE_URL} with model '${MODEL}'"
+if [ "$USE_ORCHESTRATOR" -eq 1 ]; then
+    info "Mode: orchestrator (strip_thought + validators + re-prompt)"
+else
+    info "Mode: raw (direct Ollama call)"
 fi
 
 # ---------- Ensure orchestrator.py is available (if needed) ----------
@@ -95,7 +126,6 @@ if [ "$USE_ORCHESTRATOR" -eq 1 ] && [ ! -f "$ORCH_FILE" ]; then
 fi
 
 # ---------- Single-call function (raw) ----------
-# Returns: time_ms|tokens|response_text
 call_model() {
     local prompt="$1"
     local payload
@@ -134,7 +164,6 @@ print(f'{tokens}|{content}')
 }
 
 # ---------- Single-call function (orchestrator) ----------
-# Returns: time_ms|tokens|response_text
 call_model_orch() {
     local prompt="$1"
     local start end
@@ -188,14 +217,11 @@ info "Running IOS-XE test suite (10 tests: 5 basic + 5 complex)..."
 echo ""
 
 declare -a TESTS=(
-    # --- Basic (5) ---
     "Configure Gi0/1 as access port in VLAN 10.|interface GigabitEthernet0/1"
     "Create a standard ACL 10 that permits 192.168.0.0/24.|0.0.0.255"
     "Configure OSPF process 1 with network 10.0.0.0/24 in area 0.|router ospf 1"
     "Configure BGP AS 65001 with neighbor 10.0.0.2 remote-as 65002.|router bgp 65001"
     "Configure DHCP pool LAN with network 192.168.10.0/24 and default-router 192.168.10.1.|ip dhcp pool LAN"
-
-    # --- Complex (5) ---
     "Create an extended ACL 100 that permits TCP from 192.168.0.0/24 to 10.0.0.0/24 on port 80 and denies all other traffic.|access-list 100 permit tcp 192.168.0.0 0.0.0.255 10.0.0.0 0.0.0.255 eq 80"
     "Configure dynamic NAT with ACL 1 permitting 192.168.10.0/24 and overload on GigabitEthernet0/0 using pool NAT_POOL 203.0.113.1 to 203.0.113.10.|ip nat inside source list 1 pool NAT_POOL overload"
     "Configure HSRP group 10 on GigabitEthernet0/0/0 with virtual IP 10.0.0.254, priority 110, preempt, and track interface GigabitEthernet0/0/1 decrement 20.|standby 10 track GigabitEthernet0/0/1 20"
