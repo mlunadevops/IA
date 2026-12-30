@@ -166,7 +166,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 ## 3.3 DESCARGA Y CORRE EL MODELO [Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX):
 
-**3.3)** Descarga y corre del LLM en Ollama:el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Salir con **/bye**
+**3.3)** Descarga y corre (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) en Ollama : y abre una sesión interactiva. Salir con **/bye**
 
 ```text
 ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
