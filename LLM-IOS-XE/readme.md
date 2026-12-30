@@ -154,7 +154,7 @@ Principio de diseño: **no confiar en que el modelo 3B "se discipline" por sí s
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/01lxcreation.sh)"
 ```
 
-**3.2) Instalar OLLAMA:** El Script **(ollama.sh)** instala OLLAMA y expone el **API HTTP** en su puerto **predeterminado 11434, para acceder local:** 
+**3.2) Instalar OLLAMA:** El Script **(ollama.sh)** instala OLLAMA y expone el **API HTTP** en  **11434, para acceder en red** 
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/01Infra-Assistant/scripts/ollama.sh)"
