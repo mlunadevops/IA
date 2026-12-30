@@ -164,13 +164,14 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **Nota:** Ollama se encarga de exponer todos los modelos disponibles a traves de su URL API, ejemplo **(http://192.168.0.126:11434).**
 
-**3.3)** Preparación del modelo en Ollama:
+## 3.3 DESCARGA Y CORRE EL MODELO Sentinel-NX:Q8_0:
 
-Descarga y corre el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Puedes salir con **/bye**
+**3.3)** Descarga y corre del LLM en Ollama:el modelo con **cuantización Q8_0 (~3.1 GB)** y abre una sesión interactiva. Salir con **/bye**
 
 ```text
 ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
 ```
+
 ![Install Ollama](images/Installollama.png)
 
 **3.2) Crear archivo Modelfile:** El **Modelfile** define y empaquetar un LLM en Ollama que hereda los pesos de **hf.co/tnadmin/Sentinel-NX:Q8_0** pero con configuración propia, ejemplo, **system prompt estricto** y **temperatura 0**.
