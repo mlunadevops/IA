@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# benchmark1.sh
+# benchmark.sh
 # Interactive benchmark for a remote Ollama instance over the LAN.
 # Supports raw mode (default) and --orchestrator mode (uses orchestrator.py).
 set -euo pipefail
@@ -34,14 +34,19 @@ done
 echo -e "${CYAN}=== Remote Ollama Benchmark ===${NC}"
 echo ""
 
-read -rp "Ollama host IP (e.g. 192.168.0.126): " OLLAMA_IP
-[ -n "$OLLAMA_IP" ] || die "IP is required."
+read -rp "Ollama host IP [192.168.0.126]: " OLLAMA_IP
+OLLAMA_IP="${OLLAMA_IP:-192.168.0.126}"
+
+# Validate IPv4
+if ! [[ "$OLLAMA_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+    die "Invalid IPv4 address: '$OLLAMA_IP'"
+fi
 
 read -rp "Ollama port [11434]: " OLLAMA_PORT
 OLLAMA_PORT="${OLLAMA_PORT:-11434}"
 
-read -rp "Model name [sentinel-nx-cfg]: " MODEL
-MODEL="${MODEL:-sentinel-nx-cfg}"
+read -rp "Model name [sentinel-strict]: " MODEL
+MODEL="${MODEL:-sentinel-strict}"
 
 read -rp "Prompt (leave empty to run the IOS-XE test suite): " USER_PROMPT
 
@@ -191,15 +196,10 @@ declare -a TESTS=(
     "Configure DHCP pool LAN with network 192.168.10.0/24 and default-router 192.168.10.1.|ip dhcp pool LAN"
 
     # --- Complex (5) ---
-    # 6. Extended ACL with source+dest+port
     "Create an extended ACL 100 that permits TCP from 192.168.0.0/24 to 10.0.0.0/24 on port 80 and denies all other traffic.|access-list 100 permit tcp 192.168.0.0 0.0.0.255 10.0.0.0 0.0.0.255 eq 80"
-    # 7. NAT with ACL and interface inside/outside
     "Configure dynamic NAT with ACL 1 permitting 192.168.10.0/24 and overload on GigabitEthernet0/0 using pool NAT_POOL 203.0.113.1 to 203.0.113.10.|ip nat inside source list 1 pool NAT_POOL overload"
-    # 8. HSRP with preempt, priority, and tracking
     "Configure HSRP group 10 on GigabitEthernet0/0/0 with virtual IP 10.0.0.254, priority 110, preempt, and track interface GigabitEthernet0/0/1 decrement 20.|standby 10 track GigabitEthernet0/0/1 20"
-    # 9. EIGRP with authentication and passive interface
     "Configure EIGRP AS 100 with network 10.0.0.0/24 and 192.168.0.0/24, passive interface on GigabitEthernet0/0/1, and MD5 authentication key 1 with password 'secret' on GigabitEthernet0/0/0.|key chain"
-    # 10. SSH with RSA, domain-name, user, and vty
     "Configure SSH with domain-name example.com, RSA key 2048, user admin privilege 15 secret 'Cisco123!', and vty 0 4 with login local and transport input ssh.|ip domain-name example.com"
 )
 
