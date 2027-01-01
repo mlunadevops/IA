@@ -178,7 +178,9 @@ https://huggingface.co/tnadmin/Sentinel-NX
 
 ## 3.4 CREAR MODELO PERSONALIZADO (Model derivation / model packaging):
 
-**3.4) Crear archivo Modelfile:** Que define y empaqueta el modelo (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) con configuración propia, ejemplo, **system prompt estricto** y **temperatura 0**.
+**3.4) Crear archivo Modelfile:** Que define y empaqueta el modelo (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) con configuración propia, ejemplo, **system prompt estricto** y **temperatura 0**, con parámetros de inferencia optimizados y validación de cada paso, convirtiendolo en un asistente de configuración Cisco IOS-XE estricto. 
+
+ es un wrapper reproducible que convierte un modelo GGUF genérico , sin adornos, 
 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/modelfile.sh)"
