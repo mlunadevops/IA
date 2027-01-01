@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# create-sentinel-nx.sh
+# create-sentinel-nx.sh (v3)
 # Creates a Sentinel-NX derived model from a base GGUF with an optimized Modelfile.
 # Independent of any MCP or LLM client: it only talks to Ollama.
 set -euo pipefail
@@ -10,11 +10,19 @@ OUT_MODEL="${OUT_MODEL:-sentinel-nx-cfg}"
 NUM_CTX="${NUM_CTX:-8192}"
 TEMP="${TEMP:-0}"
 REPEAT_PENALTY="${REPEAT_PENALTY:-1.1}"
+TOP_P="${TOP_P:-0.9}"
+TOP_K="${TOP_K:-40}"
 MAX_THREAD="${MAX_THREAD:-8}"
+AUDIT_DIR="${AUDIT_DIR:-$HOME/.sentinel-nx/audit}"
+DRY_RUN=0
+QUIET=0
 
 # NUM_THREAD is intentionally NOT defaulted here; see step 3.
 # SYSTEM_PROMPT is parameterizable. Default = Cisco IOS-XE (Sentinel-NX domain).
+# Includes few-shot examples to improve instruction-following on Q8_0 bases.
 SYSTEM_PROMPT="${SYSTEM_PROMPT:-You are a Cisco IOS-XE configuration assistant (not IOS-XR, not NX-OS, not JunOS).
+
+## Rules for configuration generation
 Output ONLY the raw configuration lines. No markdown fences, no explanations, no comments.
 Do not include 'configure terminal' or 'end'; output only the commands inside configuration mode.
 Use exactly one leading space for sub-commands under 'interface' and other blocks.
@@ -22,16 +30,55 @@ Separate independent configuration blocks with a single '!' line.
 Do not invent values. Do not add commands that were not explicitly requested
 (no 'no shutdown', no 'spanning-tree', no descriptions unless asked).
 Use only valid Cisco IOS-XE commands. If unsure about a command syntax, output: UNSUPPORTED_COMMAND: <command>
+
+## Rules for missing values
 If a required value is missing, output exactly: MISSING_VALUE: <what is missing>
 If multiple values are missing, output one MISSING_VALUE line per missing value.
-If no configuration change is needed, output exactly: NO_CHANGE}"
+Never guess or default a missing value (no VLAN 10, no VLAN 1, no 0.0.0.0, no 'default').
 
-# ---------- 0. Help ----------
-if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-    cat <<'EOF'
-Usage: modelfile.sh
+## Rules for non-configuration queries
+If the user asks to show, display, or query the current configuration (not to change it), output exactly: NO_CHANGE
+If the user asks for an unsupported command or feature, output exactly: UNSUPPORTED_COMMAND: <command>
 
-Creates a derived Ollama model from a base GGUF with a tuned Modelfile.
+## Examples
+User: Configure Gi0/1 as access port in VLAN 10
+Assistant:
+interface GigabitEthernet0/1
+ switchport mode access
+ switchport access vlan 10
+
+User: Configure Gi0/1 as access port in VLAN
+Assistant:
+MISSING_VALUE: VLAN ID
+
+User: Configure Gi0/2 as trunk port allowing VLANs 10,20,30
+Assistant:
+interface GigabitEthernet0/2
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,30
+
+User: Configure interface GigabitEthernet0/3 with IP 10.0.0.1/24
+Assistant:
+interface GigabitEthernet0/3
+ ip address 10.0.0.1 255.255.255.0
+
+User: Show me the current config
+Assistant:
+NO_CHANGE}"
+
+# ---------- 0. Help & flags ----------
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help)
+            cat <<'EOF'
+Usage: modelfile-v3.sh [--dry-run] [--quiet] [--help]
+
+Creates a derived Ollama model from a base GGUF with a tuned Modelfile (v3).
+
+Flags:
+  --dry-run   Build and print the Modelfile without calling 'ollama create'
+  --quiet     Suppress 'ollama create' output
+  --help      Show this help
 
 Environment variables:
   BASE_MODEL        Base GGUF model (default: hf.co/tnadmin/Sentinel-NX:Q8_0)
@@ -40,16 +87,30 @@ Environment variables:
   NUM_THREAD        Threads (default: nproc-1, capped at MAX_THREAD)
   MAX_THREAD        Max threads when auto-computing (default: 8)
   TEMP              Temperature (default: 0)
+  TOP_P             Top-p sampling (default: 0.9)
+  TOP_K             Top-k sampling (default: 40)
   REPEAT_PENALTY    Repeat penalty (default: 1.1)
-  SYSTEM_PROMPT     System prompt (default: Cisco IOS-XE assistant)
+  SYSTEM_PROMPT     System prompt (default: Cisco IOS-XE assistant + few-shot)
+  AUDIT_DIR         Directory to store audited Modelfiles (default: ~/.sentinel-nx/audit)
 
 Examples:
-  ./modelfile.sh
-  OUT_MODEL=sentinel-strict NUM_CTX=4096 ./modelfile.sh
-  BASE_MODEL=llama3.1:8b OUT_MODEL=my-assistant ./modelfile.sh
+  ./modelfile-v3.sh
+  ./modelfile-v3.sh --dry-run
+  OUT_MODEL=sentinel-strict NUM_CTX=4096 ./modelfile-v3.sh
+  BASE_MODEL=llama3.1:8b OUT_MODEL=my-assistant ./modelfile-v3.sh
 EOF
-    exit 0
-fi
+            exit 0
+            ;;
+        --dry-run) DRY_RUN=1 ;;
+        --quiet)   QUIET=1 ;;
+        *)
+            echo "❌ Unknown argument: $arg (try --help)" >&2
+            exit 1
+            ;;
+    esac
+done
+
+log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" >&2; }
 
 # ---------- 1. Verify Ollama is available and running ----------
 if ! command -v ollama &>/dev/null; then
@@ -62,7 +123,6 @@ if ! timeout 5 ollama list &>/dev/null; then
 fi
 
 # ---------- 2. Verify the base model exists locally (offer to pull) ----------
-# Use exact match on the NAME column to avoid prefix/regex false positives.
 if ! ollama list | awk 'NR>1 {print $1}' | grep -Fxq "$BASE_MODEL"; then
     echo "⚠️  Base model '${BASE_MODEL}' not found locally."
     if [ ! -t 0 ]; then
@@ -78,8 +138,17 @@ if ! ollama list | awk 'NR>1 {print $1}' | grep -Fxq "$BASE_MODEL"; then
     fi
 fi
 
+# ---------- 2b. Warn if BASE_MODEL does not look like Sentinel-NX ----------
+if [[ "$BASE_MODEL" != *"Sentinel-NX"* ]]; then
+    echo "⚠️  BASE_MODEL='${BASE_MODEL}' does not look like Sentinel-NX."
+    echo "   The default SYSTEM_PROMPT is tuned for Sentinel-NX (Cisco IOS-XE)."
+    if [ -t 0 ] && [ "$DRY_RUN" -eq 0 ]; then
+        read -rp "   Continue anyway? [y/N]: " confirm
+        [[ "$confirm" =~ ^[Yy]$ ]] || { echo "Aborted." >&2; exit 1; }
+    fi
+fi
+
 # ---------- 3. NUM_THREAD: dynamic default, explicit override ----------
-# Respect cgroups v2 CPU quota when present (containers, systemd slices).
 CORES=$(nproc 2>/dev/null || echo 2)
 if [ -r /sys/fs/cgroup/cpu.max ]; then
     read -r quota period < /sys/fs/cgroup/cpu.max || true
@@ -92,7 +161,6 @@ if [ -r /sys/fs/cgroup/cpu.max ]; then
 fi
 
 if [ -z "${NUM_THREAD:-}" ]; then
-    # Default: cores - 1 (leave 1 core for the OS/Ollama/network), min 1, max MAX_THREAD
     if [ "$CORES" -gt 1 ]; then
         NUM_THREAD=$(( CORES - 1 ))
     else
@@ -103,7 +171,6 @@ if [ -z "${NUM_THREAD:-}" ]; then
     fi
     echo ">>> NUM_THREAD not set; using dynamic default: ${NUM_THREAD} (detected cores: ${CORES}, max: ${MAX_THREAD})"
 else
-    # Explicit override: cap to available cores
     if [ "$NUM_THREAD" -gt "$CORES" ]; then
         echo "⚠️  NUM_THREAD=${NUM_THREAD} exceeds available cores (${CORES}). Capping to ${CORES}." >&2
         NUM_THREAD="$CORES"
@@ -123,13 +190,31 @@ if [[ "$SYSTEM_PROMPT" == *'"""'* ]]; then
     echo "❌ SYSTEM_PROMPT cannot contain triple quotes (\"\"\")." >&2
     exit 1
 fi
+if ! [[ "$TOP_P" =~ ^[0-9]*\.?[0-9]+$ ]]; then
+    echo "❌ TOP_P must be a decimal between 0 and 1 (got: ${TOP_P})." >&2
+    exit 1
+fi
+if ! [[ "$TOP_K" =~ ^[0-9]+$ ]]; then
+    echo "❌ TOP_K must be an integer (got: ${TOP_K})." >&2
+    exit 1
+fi
 
 # ---------- 4. Build the Modelfile ----------
 MODELFILE="$(mktemp /tmp/Modelfile.XXXXXX)"
-trap 'rm -f "$MODELFILE"' EXIT
+MODEL_EXISTED=0
+if ollama show "$OUT_MODEL" >/dev/null 2>&1; then
+    MODEL_EXISTED=1
+fi
 
-# Use a quoted heredoc so the shell does NOT expand $, backticks or backslashes
-# inside the template. Placeholders are substituted explicitly afterwards.
+cleanup() {
+    rm -f "$MODELFILE" "${MODELFILE}.tmp"
+    if [ "$MODEL_EXISTED" -eq 0 ] && ollama show "$OUT_MODEL" >/dev/null 2>&1; then
+        echo "⚠️  Cleaning up partial model '$OUT_MODEL'..." >&2
+        ollama rm "$OUT_MODEL" >/dev/null 2>&1 || true
+    fi
+}
+trap cleanup EXIT
+
 cat > "$MODELFILE" <<'EOF'
 FROM __BASE_MODEL__
 
@@ -138,33 +223,58 @@ __SYSTEM_PROMPT__
 """
 
 PARAMETER temperature __TEMP__
+PARAMETER top_p __TOP_P__
+PARAMETER top_k __TOP_K__
 PARAMETER num_ctx __NUM_CTX__
 PARAMETER num_thread __NUM_THREAD__
 PARAMETER repeat_penalty __REPEAT_PENALTY__
 PARAMETER stop "```"
 PARAMETER stop "Explanation:"
+PARAMETER stop "Note:"
+PARAMETER stop "Here is"
+PARAMETER stop "I'll"
 EOF
 
-# Substitute single-line placeholders with sed (safe: no regex metachars in values).
 sed -i \
     -e "s|__BASE_MODEL__|${BASE_MODEL}|g" \
     -e "s|__TEMP__|${TEMP}|g" \
+    -e "s|__TOP_P__|${TOP_P}|g" \
+    -e "s|__TOP_K__|${TOP_K}|g" \
     -e "s|__NUM_CTX__|${NUM_CTX}|g" \
     -e "s|__NUM_THREAD__|${NUM_THREAD}|g" \
     -e "s|__REPEAT_PENALTY__|${REPEAT_PENALTY}|g" \
     "$MODELFILE"
 
-# Substitute the multi-line SYSTEM_PROMPT with awk (sed cannot handle newlines in RHS).
 awk -v prompt="$SYSTEM_PROMPT" '
     /__SYSTEM_PROMPT__/ { print prompt; next }
     { print }
 ' "$MODELFILE" > "${MODELFILE}.tmp" && mv "${MODELFILE}.tmp" "$MODELFILE"
 
-echo ">>> Creating model '${OUT_MODEL}' from '${BASE_MODEL}'..."
-ollama create "$OUT_MODEL" -f "$MODELFILE"
+# ---------- 4b. Dry-run: print Modelfile and exit ----------
+if [ "$DRY_RUN" -eq 1 ]; then
+    echo ">>> DRY RUN — Modelfile that would be passed to 'ollama create':"
+    echo "------------------------------------------------------------------"
+    cat "$MODELFILE"
+    echo "------------------------------------------------------------------"
+    echo ">>> Would create model '${OUT_MODEL}' from '${BASE_MODEL}'."
+    exit 0
+fi
 
-# ---------- 5. Verify the model was created and inspectable ----------
-# `ollama show` resolves implicit :latest and fails with non-zero if missing.
+# ---------- 4c. Audit: keep a copy of the Modelfile ----------
+mkdir -p "$AUDIT_DIR"
+AUDIT_FILE="$AUDIT_DIR/Modelfile.$(date -u +%Y%m%dT%H%M%SZ).txt"
+cp "$MODELFILE" "$AUDIT_FILE"
+echo ">>> Modelfile audited at: $AUDIT_FILE"
+
+# ---------- 5. Create the model ----------
+echo ">>> Creating model '${OUT_MODEL}' from '${BASE_MODEL}'..."
+if [ "$QUIET" -eq 1 ]; then
+    ollama create "$OUT_MODEL" -f "$MODELFILE" >/dev/null
+else
+    ollama create "$OUT_MODEL" -f "$MODELFILE"
+fi
+
+# ---------- 6. Verify the model was created and inspectable ----------
 if ! ollama show "$OUT_MODEL" >/dev/null 2>&1; then
     echo "❌ Model '${OUT_MODEL}' not found after create." >&2
     exit 1
@@ -175,7 +285,18 @@ if ! ollama show "$OUT_MODEL" --modelfile >/dev/null 2>&1; then
     exit 1
 fi
 
-# ---------- 6. Log effective parameters (traceability) ----------
+# ---------- 6b. Verify the embedded SYSTEM matches SYSTEM_PROMPT ----------
+EMBEDDED_SYSTEM=$(ollama show "$OUT_MODEL" --modelfile \
+    | awk '/^SYSTEM "/{flag=1; next} flag && /^"$/{flag=0; next} flag{print}')
+if [ "$EMBEDDED_SYSTEM" != "$SYSTEM_PROMPT" ]; then
+    echo "⚠️  Embedded SYSTEM does not match SYSTEM_PROMPT byte-for-byte." >&2
+    echo "   Expected ${#SYSTEM_PROMPT} chars, got ${#EMBEDDED_SYSTEM} chars." >&2
+    echo "   (This can happen if the prompt contains trailing whitespace or CRLF.)" >&2
+    # Show a small diff for debugging
+    diff <(printf '%s\n' "$SYSTEM_PROMPT") <(printf '%s\n' "$EMBEDDED_SYSTEM") >&2 || true
+fi
+
+# ---------- 7. Log effective parameters (traceability) ----------
 echo ""
 echo ">>> Effective parameters for '${OUT_MODEL}':"
 ollama show "$OUT_MODEL" --modelfile \
@@ -187,6 +308,11 @@ ollama show "$OUT_MODEL" --modelfile \
     ' \
     || true
 
+# ---------- 8. Normalize OUT_MODEL for the run hint ----------
+OUT_MODEL_FULL="$OUT_MODEL"
+[[ "$OUT_MODEL_FULL" != *:* ]] && OUT_MODEL_FULL="${OUT_MODEL}:latest"
+
 echo ""
-echo "✅ Model '${OUT_MODEL}' created successfully."
-echo "   Run: ollama run ${OUT_MODEL} 'Configure Gi0/1 as access port in VLAN 10'"
+echo "✅ Model '${OUT_MODEL_FULL}' created successfully."
+echo "   Audit: $AUDIT_FILE"
+echo "   Run:   ollama run ${OUT_MODEL_FULL} 'Configure Gi0/1 as access port in VLAN 10'"
