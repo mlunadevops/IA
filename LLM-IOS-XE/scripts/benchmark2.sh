@@ -1,4 +1,3 @@
-cat > ~/benchmark2.sh <<'BENCH_EOF'
 #!/usr/bin/env bash
 # benchmark2.sh — A/B benchmark with relaxed tests + fixed orchestrator support.
 set -euo pipefail
@@ -152,4 +151,81 @@ print(orch.last_tokens)
     end=$(date +%s%3N)
     local ms=$((end - start))
     local text tokens
-    text=$(printf
+    text=$(printf '%s' "$raw" | sed -n '/^---RESULT---$/,/^---TOKENS---$/p' | sed '1d;$d' | tr '\n' ' | ')
+    tokens=$(printf '%s' "$raw" | sed -n '/^---TOKENS---$/,$p' | tail -n +2 | tr -d '[:space:]')
+    [ -n "$tokens" ] || tokens="n/a"
+    echo "${ms}|${tokens}|${text}"
+}
+
+if [ -n "$USER_PROMPT" ]; then
+    info "Running single prompt..."
+    if [ "$USE_ORCH" -eq 1 ]; then
+        result=$(call_model_orch "$USER_PROMPT" "orchestrator.py") || die "Request failed."
+    elif [ "$USE_ORCH" -eq 2 ]; then
+        result=$(call_model_orch "$USER_PROMPT" "orchestrator-fixed.py") || die "Request failed."
+    else
+        result=$(call_model "$USER_PROMPT") || die "Request failed."
+    fi
+    IFS='|' read -r ms tokens text <<< "$result"
+    echo ""
+    echo -e "${GREEN}Response:${NC} $text"
+    echo -e "${CYAN}Time:${NC} ${ms} ms | ${CYAN}Tokens:${NC} ${tokens}"
+    exit 0
+fi
+
+info "Running IOS-XE test suite (10 tests: 5 basic + 5 complex)..."
+echo ""
+
+declare -a TESTS=(
+    "Configure Gi0/1 as access port in VLAN 10.|interface GigabitEthernet0/1"
+    "Create a standard ACL 10 that permits 192.168.0.0/24.|0.0.0.255"
+    "Configure OSPF process 1 with network 10.0.0.0/24 in area 0.|router ospf 1"
+    "Configure BGP AS 65001 with neighbor 10.0.0.2 remote-as 65002.|router bgp 65001"
+    "Configure DHCP pool LAN with network 192.168.10.0/24 and default-router 192.168.10.1.|ip dhcp pool LAN"
+    "Create an extended ACL 100 that permits TCP from 192.168.0.0/24 to 10.0.0.0/24 on port 80 and denies all other traffic.|permit tcp 192.168.0.0 0.0.0.255"
+    "Configure dynamic NAT with ACL 1 permitting 192.168.10.0/24 and overload on GigabitEthernet0/0 using pool NAT_POOL 203.0.113.1 to 203.0.113.10.|ip nat inside source list"
+    "Configure HSRP group 10 on GigabitEthernet0/0/0 with virtual IP 10.0.0.254, priority 110, preempt, and track interface GigabitEthernet0/0/1 decrement 20.|standby 10 track"
+    "Configure EIGRP AS 100 with network 10.0.0.0/24 and 192.168.0.0/24, passive interface on GigabitEthernet0/0/1, and MD5 authentication key 1 with password 'secret' on GigabitEthernet0/0/0.|key chain"
+    "Configure SSH with domain-name example.com, RSA key 2048, user admin privilege 15 secret 'Cisco123!', and vty 0 4 with login local and transport input ssh.|ip domain-name example.com"
+)
+
+TOTAL=${#TESTS[@]}
+total_ms=0
+total_tokens=0
+passed=0
+i=0
+
+for t in "${TESTS[@]}"; do
+    i=$((i+1))
+    prompt="${t%%|*}"
+    expected="${t#*|}"
+    echo -e "${CYAN}[Test $i/$TOTAL]${NC} $prompt"
+
+    if [ "$USE_ORCH" -eq 1 ]; then
+        result=$(call_model_orch "$prompt" "orchestrator.py") || { echo "  ❌ Request failed"; continue; }
+    elif [ "$USE_ORCH" -eq 2 ]; then
+        result=$(call_model_orch "$prompt" "orchestrator-fixed.py") || { echo "  ❌ Request failed"; continue; }
+    else
+        result=$(call_model "$prompt") || { echo "  ❌ Request failed"; continue; }
+    fi
+    IFS='|' read -r ms tokens text <<< "$result"
+
+    total_ms=$((total_ms + ms))
+    if [[ "$tokens" =~ ^[0-9]+$ ]]; then total_tokens=$((total_tokens + tokens)); fi
+
+    if printf '%s' "$text" | grep -qF "$expected"; then
+        passed=$((passed+1))
+        echo -e "  ${GREEN}✅ PASS${NC} (${ms} ms, ${tokens} tokens)"
+    else
+        echo -e "  ${YELLOW}⚠️  REVIEW${NC} (${ms} ms, ${tokens} tokens)"
+        echo "  Expected: $expected"
+    fi
+    echo "  Response: $text"
+    echo ""
+done
+
+avg_ms=$((total_ms / TOTAL))
+echo -e "${CYAN}=== Summary ===${NC}"
+echo "Passed: ${passed}/${TOTAL}"
+echo "Total time: ${total_ms} ms (avg ${avg_ms} ms)"
+echo "Total tokens: ${total_tokens}"
