@@ -11,7 +11,7 @@
 | :--- | :--- | :--- |
 | **01** | [Claude & n8n AI Agents](./case-01-Google-Auth/) | Agentes Claude . |
 
-**Model Card:** [Hugging Face](https://huggingface.co/tnadmin/Sentinel-NX)
+**Model Card (Sentinel-NX — Cisco IOS-XE Config Assistant (V3.1, GGUF)):** [Hugging Face](https://huggingface.co/tnadmin/Sentinel-NX)
 
 **Github Repo:** [Github Sentinel-NX](https://github.com/tnadmin1/Sentinel-NX)
 
