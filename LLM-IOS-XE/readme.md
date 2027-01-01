@@ -11,9 +11,9 @@
 | :--- | :--- | :--- |
 | **01** | [Claude & n8n AI Agents](./case-01-Google-Auth/) | Agentes Claude . |
 
-[Hugging Face](https://huggingface.co/tnadmin/Sentinel-NX)
+**Model Card:** [Hugging Face](https://huggingface.co/tnadmin/Sentinel-NX)
 
-[Github Sentinel-NX](https://github.com/tnadmin1/Sentinel-NX)
+**Github Repo:** [Github Sentinel-NX](https://github.com/tnadmin1/Sentinel-NX)
 
 **Matiz clave:** un modelo pequeño bien entrenado y con buenos datos puede superar a uno grande mal entrenado
 
