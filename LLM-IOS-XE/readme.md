@@ -164,9 +164,9 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **Nota:** Ollama se encarga de exponer todos los modelos disponibles a traves de su URL API, ejemplo **(http://192.168.0.126:11434).**
 
-## 3.3 DESCARGA Y CORRE EL MODELO [Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX):
+## 3.3 DESCARGA Y CORRE EL MODELO (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**):
 
-**3.3)** Descarga y corre (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) en Ollama : y abre una sesión interactiva. Salir con **/bye**
+**3.3)** Descarga y corre (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) en Ollama : y abre una sesión interactiva. Salir con **/bye**
 
 ```text
 ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
