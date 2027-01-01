@@ -191,6 +191,7 @@ Optimizado:
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/modelfile1.sh)"
 ```
+El comando **ollama list** muestra el modelo original (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) y el modelo wrapped **(sentinel-nx-cfg:latest)** usando el modelfile.
 
 ![Imagen Modelo Original y empaquetado](images/Modelgrapped.png)
 
