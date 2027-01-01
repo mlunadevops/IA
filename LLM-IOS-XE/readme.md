@@ -186,6 +186,13 @@ El siguiente script crear el modelo empaquetado llamado de forma predeterminada 
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/modelfile.sh)"
 ```
 
+Optimizado:
+
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/modelfile1.sh)"
+```
+
+
 **Nota:** El archivo Modelfile, personaliza el (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**)
 
 ![Imagen Modelo Original y empaquetado](images/Installollama.png)
