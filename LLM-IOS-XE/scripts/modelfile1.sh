@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# create-sentinel-nx.sh (v3)
+# create-sentinel-nx.sh (v3 + cleanup fix)
 # Creates a Sentinel-NX derived model from a base GGUF with an optimized Modelfile.
 # Independent of any MCP or LLM client: it only talks to Ollama.
 set -euo pipefail
@@ -71,7 +71,7 @@ for arg in "$@"; do
     case "$arg" in
         -h|--help)
             cat <<'EOF'
-Usage: modelfile-v3.sh [--dry-run] [--quiet] [--help]
+Usage: modelfile.sh [--dry-run] [--quiet] [--help]
 
 Creates a derived Ollama model from a base GGUF with a tuned Modelfile (v3).
 
@@ -94,10 +94,10 @@ Environment variables:
   AUDIT_DIR         Directory to store audited Modelfiles (default: ~/.sentinel-nx/audit)
 
 Examples:
-  ./modelfile-v3.sh
-  ./modelfile-v3.sh --dry-run
-  OUT_MODEL=sentinel-strict NUM_CTX=4096 ./modelfile-v3.sh
-  BASE_MODEL=llama3.1:8b OUT_MODEL=my-assistant ./modelfile-v3.sh
+  ./modelfile.sh
+  ./modelfile.sh --dry-run
+  OUT_MODEL=sentinel-strict NUM_CTX=4096 ./modelfile.sh
+  BASE_MODEL=llama3.1:8b OUT_MODEL=my-assistant ./modelfile.sh
 EOF
             exit 0
             ;;
@@ -202,13 +202,14 @@ fi
 # ---------- 4. Build the Modelfile ----------
 MODELFILE="$(mktemp /tmp/Modelfile.XXXXXX)"
 MODEL_EXISTED=0
+SUCCESS=0
 if ollama show "$OUT_MODEL" >/dev/null 2>&1; then
     MODEL_EXISTED=1
 fi
 
 cleanup() {
     rm -f "$MODELFILE" "${MODELFILE}.tmp"
-    if [ "$MODEL_EXISTED" -eq 0 ] && ollama show "$OUT_MODEL" >/dev/null 2>&1; then
+    if [ "$SUCCESS" -eq 0 ] && [ "$MODEL_EXISTED" -eq 0 ] && ollama show "$OUT_MODEL" >/dev/null 2>&1; then
         echo "⚠️  Cleaning up partial model '$OUT_MODEL'..." >&2
         ollama rm "$OUT_MODEL" >/dev/null 2>&1 || true
     fi
@@ -292,7 +293,6 @@ if [ "$EMBEDDED_SYSTEM" != "$SYSTEM_PROMPT" ]; then
     echo "⚠️  Embedded SYSTEM does not match SYSTEM_PROMPT byte-for-byte." >&2
     echo "   Expected ${#SYSTEM_PROMPT} chars, got ${#EMBEDDED_SYSTEM} chars." >&2
     echo "   (This can happen if the prompt contains trailing whitespace or CRLF.)" >&2
-    # Show a small diff for debugging
     diff <(printf '%s\n' "$SYSTEM_PROMPT") <(printf '%s\n' "$EMBEDDED_SYSTEM") >&2 || true
 fi
 
@@ -316,3 +316,6 @@ echo ""
 echo "✅ Model '${OUT_MODEL_FULL}' created successfully."
 echo "   Audit: $AUDIT_FILE"
 echo "   Run:   ollama run ${OUT_MODEL_FULL} 'Configure Gi0/1 as access port in VLAN 10'"
+
+# ---------- 9. Mark success so cleanup does NOT remove the model ----------
+SUCCESS=1
