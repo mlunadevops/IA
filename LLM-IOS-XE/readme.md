@@ -192,10 +192,13 @@ Optimizado:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/modelfile1.sh)"
 ```
 
+![Imagen Modelo Original y empaquetado](images/Modelgrapped.png)
 
 **Nota:** El archivo Modelfile, personaliza el (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**)
 
 ![Imagen Modelo Original y empaquetado](images/Installollama.png)
+
+
 
 **3.5) Empaquetado del modelo personalizado (Model derivation / model packaging):**
 
