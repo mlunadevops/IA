@@ -11,7 +11,7 @@
 | :--- | :--- | :--- |
 | **01** | [Claude & n8n AI Agents](./case-01-Google-Auth/) | Agentes Claude . |
 
-[Hugging Face](https://huggingface.co/Qwen/Qwen2.5-Coder-3B)
+[Hugging Face](https://huggingface.co/tnadmin/Sentinel-NX)
 
 [Github Sentinel-NX](https://github.com/tnadmin1/Sentinel-NX)
 
