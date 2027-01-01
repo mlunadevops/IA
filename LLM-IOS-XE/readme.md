@@ -188,6 +188,8 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **Nota:** El archivo Modelfile, personaliza el (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**)
 
+![Imagen Modelo Original y empaquetado](images/Installollama.png)
+
 **3.5) Empaquetado del modelo personalizado (Model derivation / model packaging):**
 
 Crear un modelo llamado **sentinel-strict** que hereda los pesos de (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) con la configuracion definida en el **Modelfile**, ejemplo, **system prompt estricto** y **temperatura 0**.
