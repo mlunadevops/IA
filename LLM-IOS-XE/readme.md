@@ -164,7 +164,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 
 **Nota:** Ollama se encarga de exponer todos los modelos disponibles a traves de su URL API, ejemplo **(http://192.168.0.126:11434).**
 
-## 3.3 DESCARGA Y CORRE EL MODELO (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**):
+## 3.3 DESCARGA Y CORRE EL MODELO :
 
 **3.3)** Descarga y corre (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) en Ollama : y abre una sesión interactiva. Salir con **/bye**
 
@@ -176,9 +176,15 @@ ollama run hf.co/tnadmin/Sentinel-NX:Q8_0
 
 https://huggingface.co/tnadmin/Sentinel-NX
 
-## 3.4 CREAR MODELO PERSONALIZADO (Model derivation / model packaging):
+## 3.3 DESCARGA DEL MODELO FUENTE (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) Y CREACION DE MODELO PERSONALIZADO (sentinel-nx-cfg:latest) A TRAVES DE LA TECNICA (Model derivation / model packaging):
 
-**3.4) Crear archivo Modelfile:** Define y empaqueta el modelo fuente (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) para que tenga una configuración propia, ejemplo, **system prompt estricto** y **temperatura 0**, parámetros de inferencia optimizados con validación de cada paso, convirtiendolo en un asistente de **configuración Cisco IOS-XE estricto**. En pocas palabras, crea un modelo personalizado usando la tecnica **(Model derivation / model packaging)** a partir del LLM original (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) generando el modelo empaquetado llamado de forma predeterminada **(sentinel-nx-cfg:latest)** por el script.
+**3.3) Crear modelo derivado usando el archivo Modelfile:** Define y empaqueta el modelo fuente (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) para que tenga una configuración propia, ejemplo, **system prompt estricto** y **temperatura 0**, parámetros de inferencia optimizados con validación de cada paso, que estan definidos en el archivo Modelfile, convirtiendolo en un asistente de **configuración Cisco IOS-XE estricto**. En pocas palabras, crea un modelo personalizado usando la tecnica **(Model derivation / model packaging)** a partir del LLM original (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**) generando el modelo empaquetado llamado de forma predeterminada **(sentinel-nx-cfg:latest)** por el script con los valores definidos en el Modelfile.
+
+Pasos que hace el script:
+
+1) Descargar el modelo (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**).
+2) Aplica los valores definidos en el Modelfile al LLM descargado en paso 1 (**[hf.co/tnadmin/Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**).
+3) Obtiene un LLM wrapped llamado por default **(sentinel-nx-cfg:latest)**
 
 El siguiente script crea el modelo empaquetado llamado de forma predeterminada **(sentinel-nx-cfg:latest)**, basicamente a traves del comando **ollama create sentinel-nx-cfg:latest -f Modelfile**, que se ejecuta dentro del script.
 
