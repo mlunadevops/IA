@@ -15,7 +15,7 @@
 
 **Github Repo:** [Github Sentinel-NX](https://github.com/tnadmin1/Sentinel-NX)
 
-**Matiz clave:** un modelo pequeño bien entrenado y con buenos datos puede superar a uno grande mal entrenado
+**Matiz clave:** un modelo pequeño bien entrenado y con buenos datos puede superar a uno grande mal entrenado.
 
 ## 1. Introduction and Theoretical Framework
 
