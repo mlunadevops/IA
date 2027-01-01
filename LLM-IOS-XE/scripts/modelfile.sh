@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# create-sentinel-nx.sh (v3 + cleanup fix)
-# Creates a Sentinel-NX derived model from a base GGUF with an optimized Modelfile.
-# Independent of any MCP or LLM client: it only talks to Ollama.
+# create-sentinel-nx.sh (v4.1 — definitive)
+# Creates a Sentinel-NX derived model with a prompt tuned for IOS-XE.
+# v4.1: 10 few-shot examples (BGP + EIGRP auth + NAT + HSRP + ACLs + SSH),
+#       stricter UNSUPPORTED_COMMAND rule, wildcard rule, no-remark rule.
 set -euo pipefail
 
 # ---------- Configurable parameters ----------
@@ -18,8 +19,6 @@ DRY_RUN=0
 QUIET=0
 
 # NUM_THREAD is intentionally NOT defaulted here; see step 3.
-# SYSTEM_PROMPT is parameterizable. Default = Cisco IOS-XE (Sentinel-NX domain).
-# Includes few-shot examples to improve instruction-following on Q8_0 bases.
 SYSTEM_PROMPT="${SYSTEM_PROMPT:-You are a Cisco IOS-XE configuration assistant (not IOS-XR, not NX-OS, not JunOS).
 
 ## Rules for configuration generation
@@ -30,6 +29,10 @@ Separate independent configuration blocks with a single '!' line.
 Do not invent values. Do not add commands that were not explicitly requested
 (no 'no shutdown', no 'spanning-tree', no descriptions unless asked).
 Use only valid Cisco IOS-XE commands. If unsure about a command syntax, output: UNSUPPORTED_COMMAND: <command>
+For IPv4 /24 networks, use wildcard 0.0.0.255 (NOT 0.0.255.255). For /16 use 0.0.255.255. For /8 use 0.255.255.255.
+Never include 'remark' lines. Never include 'ip access-group' unless explicitly requested.
+Do NOT use UNSUPPORTED_COMMAND for valid IOS-XE commands like BGP, OSPF, EIGRP, HSRP, NAT, ACLs, DHCP, SSH, VLANs.
+UNSUPPORTED_COMMAND is ONLY for commands that genuinely do not exist in Cisco IOS-XE.
 
 ## Rules for missing values
 If a required value is missing, output exactly: MISSING_VALUE: <what is missing>
@@ -38,9 +41,9 @@ Never guess or default a missing value (no VLAN 10, no VLAN 1, no 0.0.0.0, no 'd
 
 ## Rules for non-configuration queries
 If the user asks to show, display, or query the current configuration (not to change it), output exactly: NO_CHANGE
-If the user asks for an unsupported command or feature, output exactly: UNSUPPORTED_COMMAND: <command>
 
 ## Examples
+
 User: Configure Gi0/1 as access port in VLAN 10
 Assistant:
 interface GigabitEthernet0/1
@@ -51,29 +54,73 @@ User: Configure Gi0/1 as access port in VLAN
 Assistant:
 MISSING_VALUE: VLAN ID
 
-User: Configure Gi0/2 as trunk port allowing VLANs 10,20,30
-Assistant:
-interface GigabitEthernet0/2
- switchport mode trunk
- switchport trunk allowed vlan 10,20,30
-
-User: Configure interface GigabitEthernet0/3 with IP 10.0.0.1/24
-Assistant:
-interface GigabitEthernet0/3
- ip address 10.0.0.1 255.255.255.0
-
 User: Show me the current config
 Assistant:
-NO_CHANGE}"
+NO_CHANGE
+
+User: Configure BGP AS 65001 with neighbor 10.0.0.2 remote-as 65002
+Assistant:
+router bgp 65001
+ neighbor 10.0.0.2 remote-as 65002
+
+User: Create a standard ACL 10 that permits 192.168.0.0/24
+Assistant:
+ip access-list standard 10
+ permit 192.168.0.0 0.0.0.255
+
+User: Create an extended ACL 100 that permits TCP from 192.168.0.0/24 to 10.0.0.0/24 on port 80 and denies all other traffic
+Assistant:
+ip access-list extended 100
+ permit tcp 192.168.0.0 0.0.0.255 10.0.0.0 0.0.0.255 eq 80
+ deny ip any any
+
+User: Configure dynamic NAT with ACL 1 permitting 192.168.10.0/24 and overload on GigabitEthernet0/0 using pool NAT_POOL 203.0.113.1 to 203.0.113.10
+Assistant:
+ip access-list standard 1
+ permit 192.168.10.0 0.0.0.255
+ip nat pool NAT_POOL 203.0.113.1 203.0.113.10 netmask 255.255.255.0
+ip nat inside source list 1 pool NAT_POOL overload
+interface GigabitEthernet0/0
+ ip nat inside
+
+User: Configure HSRP group 10 on GigabitEthernet0/0/0 with virtual IP 10.0.0.254, priority 110, preempt, and track interface GigabitEthernet0/0/1 decrement 20
+Assistant:
+interface GigabitEthernet0/0/0
+ standby 10 ip 10.0.0.254
+ standby 10 priority 110
+ standby 10 preempt
+ standby 10 track GigabitEthernet0/0/1 decrement 20
+
+User: Configure EIGRP AS 100 with network 10.0.0.0/24 and 192.168.0.0/24, passive interface on GigabitEthernet0/0/1, and MD5 authentication key 1 with password 'secret' on GigabitEthernet0/0/0
+Assistant:
+key chain EIGRP_KEY
+ key 1
+  key-string secret
+interface GigabitEthernet0/0/0
+ ip authentication mode eigrp 100 md5
+ ip authentication key-chain eigrp 100 EIGRP_KEY
+router eigrp 100
+ network 10.0.0.0 0.0.0.255
+ network 192.168.0.0 0.0.0.255
+ passive-interface GigabitEthernet0/0/1
+
+User: Configure SSH with domain-name example.com, RSA key 2048, user admin privilege 15 secret 'Cisco123!', and vty 0 4 with login local and transport input ssh
+Assistant:
+ip domain-name example.com
+crypto key generate rsa modulus 2048
+username admin privilege 15 secret Cisco123!
+line vty 0 4
+ login local
+ transport input ssh}"
 
 # ---------- 0. Help & flags ----------
 for arg in "$@"; do
     case "$arg" in
         -h|--help)
             cat <<'EOF'
-Usage: modelfile.sh [--dry-run] [--quiet] [--help]
+Usage: modelfile-v4.sh [--dry-run] [--quiet] [--help]
 
-Creates a derived Ollama model from a base GGUF with a tuned Modelfile (v3).
+Creates a derived Ollama model from a base GGUF with a tuned Modelfile (v4.1).
 
 Flags:
   --dry-run   Build and print the Modelfile without calling 'ollama create'
@@ -90,14 +137,14 @@ Environment variables:
   TOP_P             Top-p sampling (default: 0.9)
   TOP_K             Top-k sampling (default: 40)
   REPEAT_PENALTY    Repeat penalty (default: 1.1)
-  SYSTEM_PROMPT     System prompt (default: Cisco IOS-XE assistant + few-shot)
+  SYSTEM_PROMPT     System prompt (default: Cisco IOS-XE assistant + 10 few-shot)
   AUDIT_DIR         Directory to store audited Modelfiles (default: ~/.sentinel-nx/audit)
 
 Examples:
-  ./modelfile.sh
-  ./modelfile.sh --dry-run
-  OUT_MODEL=sentinel-strict NUM_CTX=4096 ./modelfile.sh
-  BASE_MODEL=llama3.1:8b OUT_MODEL=my-assistant ./modelfile.sh
+  ./modelfile-v4.sh
+  ./modelfile-v4.sh --dry-run
+  OUT_MODEL=sentinel-strict NUM_CTX=4096 ./modelfile-v4.sh
+  BASE_MODEL=llama3.1:8b OUT_MODEL=my-assistant ./modelfile-v4.sh
 EOF
             exit 0
             ;;
@@ -292,7 +339,6 @@ EMBEDDED_SYSTEM=$(ollama show "$OUT_MODEL" --modelfile \
 if [ "$EMBEDDED_SYSTEM" != "$SYSTEM_PROMPT" ]; then
     echo "⚠️  Embedded SYSTEM does not match SYSTEM_PROMPT byte-for-byte." >&2
     echo "   Expected ${#SYSTEM_PROMPT} chars, got ${#EMBEDDED_SYSTEM} chars." >&2
-    echo "   (This can happen if the prompt contains trailing whitespace or CRLF.)" >&2
     diff <(printf '%s\n' "$SYSTEM_PROMPT") <(printf '%s\n' "$EMBEDDED_SYSTEM") >&2 || true
 fi
 
