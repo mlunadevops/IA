@@ -132,6 +132,7 @@ orch = orch_mod.Orchestrator(
         orch_mod.PlaceholderValidator(),
         orch_mod.OspfRouterIdValidator(),
         orch_mod.UnrequestedConfigValidator(),
+        orch_mod.EigrpAuthValidator(),
     ],
     sink=orch_mod.ConsoleSink(),
     max_retries=2,
