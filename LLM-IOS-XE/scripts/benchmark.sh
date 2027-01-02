@@ -1,5 +1,6 @@
+cat > ~/benchmark.sh <<'BENCH_EOF'
 #!/usr/bin/env bash
-# benchmark2.sh — A/B benchmark with relaxed tests + fixed orchestrator support.
+# benchmark.sh — A/B benchmark with relaxed tests + orchestrator support.
 set -euo pipefail
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'
@@ -12,11 +13,9 @@ USE_ORCH=0
 for arg in "$@"; do
     case "$arg" in
         --orchestrator)       USE_ORCH=1 ;;
-        --orchestrator-fixed) USE_ORCH=2 ;;
         -h|--help)
-            echo "Usage: $0 [--orchestrator|--orchestrator-fixed]"
-            echo "  --orchestrator        Use ./orchestrator.py (original)"
-            echo "  --orchestrator-fixed  Use ./orchestrator-fixed.py"
+            echo "Usage: $0 [--orchestrator]"
+            echo "  --orchestrator  Use ./orchestrator.py"
             exit 0 ;;
         *) die "Unknown option: $arg" ;;
     esac
@@ -26,7 +25,7 @@ for cmd in curl python3; do
     command -v "$cmd" >/dev/null 2>&1 || die "Missing dependency: $cmd"
 done
 
-echo -e "${CYAN}=== Remote Ollama Benchmark (v2) ===${NC}"
+echo -e "${CYAN}=== Remote Ollama Benchmark ===${NC}"
 echo ""
 
 read -rp "Ollama host IP [192.168.0.126]: " OLLAMA_IP
@@ -71,21 +70,17 @@ MODEL_CHECK="$MODEL"
 read -rp "Prompt (leave empty for test suite): " USER_PROMPT
 
 info "Testing ${BASE_URL} with model '${MODEL}'"
-case "$USE_ORCH" in
-    0) info "Mode: raw" ;;
-    1) info "Mode: orchestrator (original)" ;;
-    2) info "Mode: orchestrator-fixed" ;;
-esac
+if [ "$USE_ORCH" -eq 1 ]; then
+    info "Mode: orchestrator"
+else
+    info "Mode: raw"
+fi
 
 ORCH_URL="https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/orchestrator.py"
 if [ "$USE_ORCH" -eq 1 ]; then
-    info "Downloading orchestrator.py (original)..."
+    info "Downloading orchestrator.py..."
     curl -fsSL "$ORCH_URL" -o ./orchestrator.py || die "Failed to download orchestrator.py"
     ok "orchestrator.py downloaded."
-fi
-if [ "$USE_ORCH" -eq 2 ]; then
-    [ -f ./orchestrator-fixed.py ] || die "orchestrator-fixed.py not found in current dir."
-    ok "Using local orchestrator-fixed.py."
 fi
 
 call_model() {
@@ -121,13 +116,12 @@ print(f'{tokens}|{content}')
 
 call_model_orch() {
     local prompt="$1"
-    local module="$2"
     local start end
     start=$(date +%s%3N)
     local raw
     raw=$(python3 -c "
 import sys, os, importlib.util
-spec = importlib.util.spec_from_file_location('orch', './${module}')
+spec = importlib.util.spec_from_file_location('orch', './orchestrator.py')
 orch_mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(orch_mod)
 backend = orch_mod.OllamaBackend(url='${BASE_URL}', model='${MODEL}')
@@ -160,9 +154,7 @@ print(orch.last_tokens)
 if [ -n "$USER_PROMPT" ]; then
     info "Running single prompt..."
     if [ "$USE_ORCH" -eq 1 ]; then
-        result=$(call_model_orch "$USER_PROMPT" "orchestrator.py") || die "Request failed."
-    elif [ "$USE_ORCH" -eq 2 ]; then
-        result=$(call_model_orch "$USER_PROMPT" "orchestrator-fixed.py") || die "Request failed."
+        result=$(call_model_orch "$USER_PROMPT") || die "Request failed."
     else
         result=$(call_model "$USER_PROMPT") || die "Request failed."
     fi
@@ -202,9 +194,7 @@ for t in "${TESTS[@]}"; do
     echo -e "${CYAN}[Test $i/$TOTAL]${NC} $prompt"
 
     if [ "$USE_ORCH" -eq 1 ]; then
-        result=$(call_model_orch "$prompt" "orchestrator.py") || { echo "  ❌ Request failed"; continue; }
-    elif [ "$USE_ORCH" -eq 2 ]; then
-        result=$(call_model_orch "$prompt" "orchestrator-fixed.py") || { echo "  ❌ Request failed"; continue; }
+        result=$(call_model_orch "$prompt") || { echo "  ❌ Request failed"; continue; }
     else
         result=$(call_model "$prompt") || { echo "  ❌ Request failed"; continue; }
     fi
@@ -229,3 +219,8 @@ echo -e "${CYAN}=== Summary ===${NC}"
 echo "Passed: ${passed}/${TOTAL}"
 echo "Total time: ${total_ms} ms (avg ${avg_ms} ms)"
 echo "Total tokens: ${total_tokens}"
+BENCH_EOF
+
+chmod +x ~/benchmark.sh
+bash -n ~/benchmark.sh && echo "✅ sintaxis OK" || echo "❌ sintaxis rota"
+grep -c "orchestrator-fixed" ~/benchmark.sh
