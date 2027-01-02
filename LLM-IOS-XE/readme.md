@@ -210,7 +210,11 @@ En la salida debe aparecer la línea SYSTEM **"You are a Cisco IOS-XE..."**. Si 
 ```text
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/benchmark.sh)"
 ```
+Ejecutar el benchmark con el orchestrator:
 
+```text
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/benchmark.sh)" --orchestrator
+```
 ## 5. Capa de orquestación en Python:
 
 El orquestador es la capa de control de calidad entre el **MCP y Ollama**. Recibe un prompt, llama al modelo, limpia la salida, la valida y, si falla, reintenta corregirla. Explicacion del orquestador, pipeline (en cada intento):
