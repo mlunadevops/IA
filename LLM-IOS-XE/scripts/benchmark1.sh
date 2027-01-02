@@ -1,4 +1,3 @@
-cat > ~/benchmark.sh <<'BENCH_10_10_EOF'
 #!/usr/bin/env bash
 # benchmark.sh — A/B benchmark with relaxed tests + orchestrator support.
 set -euo pipefail
@@ -221,8 +220,3 @@ echo -e "${CYAN}=== Summary ===${NC}"
 echo "Passed: ${passed}/${TOTAL}"
 echo "Total time: ${total_ms} ms (avg ${avg_ms} ms)"
 echo "Total tokens: ${total_tokens}"
-BENCH_10_10_EOF
-
-chmod +x ~/benchmark.sh
-bash -n ~/benchmark.sh && echo "✅ sintaxis OK" || echo "❌ sintaxis rota"
-grep -A7 "validators=\[" ~/benchmark.sh
