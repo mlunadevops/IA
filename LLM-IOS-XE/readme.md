@@ -213,7 +213,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/head
 Ejecutar el benchmark con el orchestrator:
 
 ```text
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/benchmark.sh)" --orchestrator
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/mlunadevops/IA/refs/heads/main/LLM-IOS-XE/scripts/benchmark.sh)" -- --orchestrator <<< $'192.168.0.135\n\nsentinel-nx-cfg:latest\n\n'
 ```
 ## 5. Capa de orquestación en Python:
 
