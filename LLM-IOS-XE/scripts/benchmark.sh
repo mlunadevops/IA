@@ -122,6 +122,7 @@ call_model_orch() {
 import sys, os, importlib.util
 spec = importlib.util.spec_from_file_location('orch', './orchestrator.py')
 orch_mod = importlib.util.module_from_spec(spec)
+sys.modules['orch'] = orch_mod
 spec.loader.exec_module(orch_mod)
 backend = orch_mod.OllamaBackend(url='${BASE_URL}', model='${MODEL}')
 orch = orch_mod.Orchestrator(
@@ -218,4 +219,3 @@ echo -e "${CYAN}=== Summary ===${NC}"
 echo "Passed: ${passed}/${TOTAL}"
 echo "Total time: ${total_ms} ms (avg ${avg_ms} ms)"
 echo "Total tokens: ${total_tokens}"
-
