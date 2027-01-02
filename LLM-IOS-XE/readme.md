@@ -197,14 +197,6 @@ El comando **ollama list** muestra el modelo original (**[hf.co/tnadmin/Sentinel
 
 **Nota:** El archivo Modelfile, personaliza el (**[Sentinel-NX:Q8_0](https://github.com/tnadmin1/Sentinel-NX)**)
 
-**3.4) Correr el modelo personalizado (sentinel-strict):**
-
-```text
-ollama run sentinel-strict
-```
-
-![Imagen Modelo Original y empaquetado](images/Installollama.png)
-
 **3.5) Verificar el modelo personalizado:**
 
 ```text
